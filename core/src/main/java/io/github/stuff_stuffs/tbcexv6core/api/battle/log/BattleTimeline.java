@@ -1,0 +1,41 @@
+package io.github.stuff_stuffs.tbcexv6core.api.battle.log;
+
+import com.mojang.serialization.Codec;
+import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
+import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Iterator;
+
+@ApiStatus.NonExtendable
+public interface BattleTimeline {
+    double start();
+
+    double end();
+
+    Node get(Handle handle);
+
+    Node add(BattleTransactionContext transaction);
+
+    Iterator<Node> between(double start, double end);
+
+    Codec<Handle> handleCodec();
+
+    @ApiStatus.NonExtendable
+    interface Node {
+        Handle handle();
+
+        double time();
+
+        <T> @Nullable T getData(BattleTraceType<T> type);
+
+        <T> void putData(T data, BattleTraceType<T> type, BattleTransactionContext transaction);
+
+        void removeData(BattleTraceType<?> type, BattleTransactionContext transaction);
+
+    }
+
+    @ApiStatus.NonExtendable
+    interface Handle {
+    }
+}
