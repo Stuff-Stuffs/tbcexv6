@@ -1,19 +1,16 @@
 package io.github.stuff_stuffs.tbcexv6util.api.transaction;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public abstract class DeltaSnapshotParticipant<T, O> implements BattleTransactionContext.CloseCallback {
-    private final List<List<T>> deltas = new ArrayList<>();
-    private final O object;
+public abstract class DeltaSnapshotParticipant<T> implements BattleTransactionContext.CloseCallback {
+    private final List<@Nullable List<T>> deltas = new ArrayList<>();
 
-    protected DeltaSnapshotParticipant(final O object) {
-        this.object = object;
-    }
+    protected abstract void revertDelta(T delta);
 
-    protected abstract void revertDelta(T delta, O object);
-
-    public void delta(final T delta, final BattleTransactionContext transaction) {
+    protected void delta(final T delta, final BattleTransactionContext transaction) {
         transaction.checkOpen();
         while (deltas.size() <= transaction.depth()) {
             deltas.add(null);
@@ -36,7 +33,7 @@ public abstract class DeltaSnapshotParticipant<T, O> implements BattleTransactio
         if (result == BattleTransaction.Result.ABORTED) {
             final int s = list.size();
             for (int i = s - 1; i >= 0; i--) {
-                revertDelta(list.get(i), object);
+                revertDelta(list.get(i));
             }
         } else {
             if (context.depth() == 0) {

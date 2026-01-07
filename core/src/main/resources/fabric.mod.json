@@ -11,11 +11,13 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "io.github.stuff_stuffs.tbcexv6core.impl.TBCExV6CoreEntrypoint"
+      "io.github.stuff_stuffs.tbcexv6core.internal.TBCExV6CoreEntrypoint"
     ]
   },
   "mixins": [
+    "tbcexv6core.mixins.json"
   ],
+  "accessWidener": "tbcexv6.classtweaker",
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric": "*",

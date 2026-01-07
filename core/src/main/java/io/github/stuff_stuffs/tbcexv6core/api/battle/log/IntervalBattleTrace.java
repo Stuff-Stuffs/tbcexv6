@@ -8,7 +8,7 @@ public record IntervalBattleTrace(Type type, BattleTimeline.Handle other) {
     public static final Codec<Type> TYPE_CODEC = Codec.stringResolver(type -> type.name, name -> switch (name) {
         case "start" -> Type.START;
         case "end" -> Type.END;
-        default -> null;
+        default -> throw new IllegalArgumentException();
     });
 
     public static boolean set(final BattleTimeline.Handle start, final BattleTimeline.Handle end, final BattleTimeline timeline, final BattleTransactionContext context) {

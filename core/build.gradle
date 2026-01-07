@@ -1,1 +1,5 @@
 projDep(project, ["util"])
+
+loom {
+    accessWidenerPath = file("src/main/resources/tbcexv6.classtweaker")
+}

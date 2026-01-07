@@ -1,0 +1,63 @@
+package io.github.stuff_stuffs.tbcexv6core.internal;
+
+import io.github.stuff_stuffs.tbcexv6core.api.EventMapSetupEvent;
+import io.github.stuff_stuffs.tbcexv6core.api.EventSourceType;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTraceType;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTraceTypes;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.attachment.BattleParticipantAttachmentType;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.event.*;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.Stat;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachmentType;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.*;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
+import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class TBCExV6CoreEntrypoint implements ModInitializer {
+    public static final Registry<BattleTraceType<?>> BATTLE_TRACE_REGISTRY = FabricRegistryBuilder.createSimple(BattleTraceType.REGISTRY_KEY).buildAndRegister();
+    public static final Registry<BattleParticipantAttachmentType<?>> BATTLE_PARTICIPANT_ATTACHMENT_TYPE_REGISTRY = FabricRegistryBuilder.createSimple(BattleParticipantAttachmentType.REGISTRY_KEY).buildAndRegister();
+    public static final Registry<Stat<?>> BATTLE_STAT_REGISTRY = FabricRegistryBuilder.createSimple(Stat.REGISTRY_KEY).buildAndRegister();
+    public static final Registry<BattleAttachmentType<?>> BATTLE_ATTACHMENT_TYPE_REGISTRY = FabricRegistryBuilder.createSimple(BattleAttachmentType.REGISTRY_KEY).buildAndRegister();
+    private static final AtomicInteger NEXT_BLOCK_ID = new AtomicInteger();
+
+    @Override
+    public void onInitialize() {
+        BattleTraceTypes.register();
+
+        EventMapSetupEvent.EVENT.register((type, builder) -> {
+            if (type == EventSourceType.BATTLE) {
+                builder.add(PreSetBoundsEvent.EVENT_KEY);
+                builder.add(PostSetBoundsEvent.EVENT_KEY);
+
+                builder.add(PreAddParticipantEvent.EVENT_KEY);
+                builder.add(PostAddParticipantEvent.EVENT_KEY);
+
+                builder.add(PreSetTeamRelationEvent.EVENT_KEY);
+                builder.add(PostSetTeamRelationEvent.EVENT_KEY);
+            } else if (type == EventSourceType.PARTICIPANT) {
+                builder.add(PreParticipantSetBoundsEvent.EVENT_KEY);
+                builder.add(PostParticipantSetBoundsEvent.EVENT_KEY);
+
+                builder.add(PreParticipantSetHealthEvent.EVENT_KEY);
+                builder.add(PostParticipantSetHealthEvent.EVENT_KEY);
+
+                builder.add(PreParticipantSetPosEvent.EVENT_KEY);
+                builder.add(PostParticipantSetPosEvent.EVENT_KEY);
+
+                builder.add(PreParticipantSetTeamEvent.EVENT_KEY);
+                builder.add(PostParticipantSetTeamEvent.EVENT_KEY);
+
+                builder.add(ParticipantAnyStatChangedEvent.EVENT_KEY);
+            }
+        });
+        for (final Block block : BuiltInRegistries.BLOCK) {
+            ((BlockExt) block).tbcexv6$internalId(NEXT_BLOCK_ID.incrementAndGet());
+        }
+        RegistryEntryAddedCallback.event(BuiltInRegistries.BLOCK).register((rawId, id, object) -> ((BlockExt) object).tbcexv6$internalId(NEXT_BLOCK_ID.incrementAndGet()));
+    }
+}

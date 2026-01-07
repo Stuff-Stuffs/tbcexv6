@@ -31,7 +31,7 @@ public record CausedByBattleTrace(Set<BattleTimeline.Handle> causes) {
     }
 
     public static void addCause(final BattleTimeline.Handle cause, final BattleTimeline.Handle effect, final BattleTimeline timeline, final BattleTransactionContext context) {
-        CausedBattleTrace.addCausedNoSync(cause, effect, timeline, context);
+        CausedBattleTrace.addEffectNoSync(cause, effect, timeline, context);
         addCauseNoSync(effect, cause, timeline, context);
     }
 

@@ -2,9 +2,8 @@ package io.github.stuff_stuffs.tbcexv6core.api.battle.log;
 
 import com.mojang.serialization.Codec;
 import io.github.stuff_stuffs.tbcexv6util.api.TBCExV6Util;
-import net.minecraft.registry.Registry;
-
 import java.util.function.Function;
+import net.minecraft.core.Registry;
 
 public final class BattleTraceTypes {
     public static final BattleTraceType<IntervalBattleTrace> INTERVAL_TYPE = new Impl<>(IntervalBattleTrace::codec);

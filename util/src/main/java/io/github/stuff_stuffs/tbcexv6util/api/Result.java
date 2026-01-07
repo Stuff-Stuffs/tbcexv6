@@ -10,6 +10,8 @@ import java.util.function.Supplier;
 
 public sealed interface Result<T, E> {
     record Success<T, E>(T val) implements Result<T, E> {
+        public static final Success<Unit, ?> UNIT = success(Unit.INSTANCE);
+
         public <E0> Success<T, E0> cast() {
             //noinspection unchecked
             return (Success<T, E0>) this;

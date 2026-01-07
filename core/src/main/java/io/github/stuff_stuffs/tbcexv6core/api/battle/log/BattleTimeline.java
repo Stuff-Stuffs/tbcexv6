@@ -13,9 +13,10 @@ public interface BattleTimeline {
 
     double end();
 
+    @Nullable
     Node get(Handle handle);
 
-    Node add(BattleTransactionContext transaction);
+    Node add(double time, BattleTransactionContext transaction);
 
     Iterator<Node> between(double start, double end);
 
@@ -27,12 +28,13 @@ public interface BattleTimeline {
 
         double time();
 
+        BattleTimeline parent();
+
         <T> @Nullable T getData(BattleTraceType<T> type);
 
         <T> void putData(T data, BattleTraceType<T> type, BattleTransactionContext transaction);
 
         void removeData(BattleTraceType<?> type, BattleTransactionContext transaction);
-
     }
 
     @ApiStatus.NonExtendable

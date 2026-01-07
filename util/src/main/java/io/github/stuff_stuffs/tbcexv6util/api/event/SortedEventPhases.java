@@ -38,6 +38,10 @@ public final class SortedEventPhases<Event> implements Comparator<EventPhase<Eve
         defaultPhase = byId.get(EventPhase.Id.DEFAULT);
     }
 
+    public EventPhase<Event> defaultPhase() {
+        return defaultPhase;
+    }
+
     public boolean contains(EventPhase.Id id) {
         return byId.containsKey(id);
     }

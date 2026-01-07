@@ -30,12 +30,12 @@ public record CausedBattleTrace(Set<BattleTimeline.Handle> caused) {
         return data.caused;
     }
 
-    public static void addCaused(final BattleTimeline.Handle cause, final BattleTimeline.Handle effect, final BattleTimeline timeline, final BattleTransactionContext context) {
-        addCausedNoSync(cause, effect, timeline, context);
+    public static void addEffect(final BattleTimeline.Handle cause, final BattleTimeline.Handle effect, final BattleTimeline timeline, final BattleTransactionContext context) {
+        addEffectNoSync(cause, effect, timeline, context);
         CausedByBattleTrace.addCauseNoSync(effect, cause, timeline, context);
     }
 
-    static void addCausedNoSync(final BattleTimeline.Handle cause, final BattleTimeline.Handle effect, final BattleTimeline timeline, final BattleTransactionContext context) {
+    static void addEffectNoSync(final BattleTimeline.Handle cause, final BattleTimeline.Handle effect, final BattleTimeline timeline, final BattleTransactionContext context) {
         final BattleTimeline.Node node = timeline.get(cause);
         if (node == null) {
             throw new IllegalArgumentException();

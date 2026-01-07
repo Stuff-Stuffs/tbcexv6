@@ -4,7 +4,10 @@ import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
-import java.util.*;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public final class EventPhases {
     private final Map<EventPhase.Id, PhaseData> phases;
@@ -55,7 +58,7 @@ public final class EventPhases {
     public <Event> SortedEventPhases<Event> build() {
         final Map<EventPhase.Id, QueueEntry> entries = new Object2ReferenceOpenHashMap<>();
         phases.forEach((key, value) -> entries.put(key, new QueueEntry(key, value.before(), value.after(), value.position)));
-        phases.forEach((key, value) -> value.after().stream().map(entries::get).filter(Objects::nonNull).forEach(qe -> qe.counter++));
+        phases.forEach((key, value) -> value.after().stream().filter(entries::containsKey).map(entries::get).forEach(qe -> qe.counter++));
         final List<QueueEntry> queue = new ObjectArrayList<>(entries.values());
         queue.sort(QueueEntry.COMPARATOR);
 
@@ -69,9 +72,8 @@ public final class EventPhases {
             list.add(new SortedEventPhases.Data(next.id, next.before, next.after));
 
             for (final EventPhase.Id id : next.after) {
-                final QueueEntry entry = entries.get(id);
-                if (entry != null) {
-                    entry.counter--;
+                if (entries.containsKey(id)) {
+                    entries.get(id).counter--;
                 }
             }
             queue.sort(QueueEntry.COMPARATOR);
