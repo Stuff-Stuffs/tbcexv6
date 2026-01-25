@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Map;
 
-public class StatChangeListenersImpl implements StatChangeListeners {
+class StatChangeListenersImpl implements StatChangeListeners {
     private final SortedEventPhases<Listener<?>> phases;
     private final Map<Stat<?>, Entry<?>> entries;
     private final ParticipantStatContainer container;

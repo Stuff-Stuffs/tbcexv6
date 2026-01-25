@@ -8,8 +8,6 @@ import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedSize;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
-import java.util.List;
-
 public record BattleBounds(QuantizedBox box) {
     public static final Codec<BattleBounds> CODEC = QuantizedBox.CODEC.xmap(BattleBounds::new, BattleBounds::box);
     public static final StreamCodec<ByteBuf, BattleBounds> PACKET_CODEC = QuantizedBox.STREAM_CODEC.map(BattleBounds::new, BattleBounds::box);
@@ -22,7 +20,7 @@ public record BattleBounds(QuantizedBox box) {
         return box.contains(size, pos);
     }
 
-    private boolean check(final List<QuantizedBox> boxes, final QuantizedPos pos) {
+    private boolean check(final QuantizedBox[] boxes, final QuantizedPos pos) {
         for (final QuantizedBox box : boxes) {
             if (!this.box.contains(box.size(), box.pos(), pos)) {
                 return false;

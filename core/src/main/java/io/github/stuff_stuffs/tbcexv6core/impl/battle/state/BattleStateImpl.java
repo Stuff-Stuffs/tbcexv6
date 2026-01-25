@@ -2,10 +2,12 @@ package io.github.stuff_stuffs.tbcexv6core.impl.battle.state;
 
 import com.mojang.datafixers.util.Unit;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.BattleHandle;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTimeline;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBuilder;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.Stat;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.StatChangeListeners;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattleParticipantTeam;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattleParticipantTeamRelation;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.BattleState;
@@ -15,6 +17,7 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.BattleEnvironment
 import io.github.stuff_stuffs.tbcexv6core.impl.battle.state.env.ServerBattleEnvironment;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventMap;
+import io.github.stuff_stuffs.tbcexv6util.api.event.SortedEventPhases;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedSize;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
@@ -35,12 +38,11 @@ public class BattleStateImpl implements BattleState {
     private final AttachmentHandler attachmentHandler;
     private final TeamHandler teamHandler;
 
-    public BattleStateImpl(final BattleHandle handle, final int chunkX, final int chunkY, final int chunkZ, final Registry<Block> blockRegistry, final Registry<Biome> biomeRegistry, final EventMap events, final EventMap.Builder participantEventMap) {
+    public BattleStateImpl(final BattleHandle handle, final EventMap events, final EventMap.Builder participantEventMap, final SetupData data) {
         this.handle = handle;
         this.events = events;
-        environment = new ServerBattleEnvironment(this, chunkX, chunkY, chunkZ, blockRegistry, biomeRegistry);
-
-        participantHandler = new ParticipantHandler(this, , ,participantEventMap);
+        environment = new ServerBattleEnvironment(this, data.chunkX(), data.chunkY(), data.chunkZ(), data.blockRegistry(), data.biomeRegistry());
+        participantHandler = new ParticipantHandler(this, data.statEventPhases(), data.listenerPhases(), participantEventMap);
         attachmentHandler = new AttachmentHandler(this);
         teamHandler = new TeamHandler(this);
     }
@@ -96,12 +98,17 @@ public class BattleStateImpl implements BattleState {
     }
 
     @Override
-    public Result<BattleParticipantHandle, AddParticipantError> addParticipant(final BattleParticipantTeam team, final Consumer<BattleParticipantBuilder> builder, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        return participantHandler.addParticipant(team, builder, transaction, node);
+    public Result<BattleParticipantHandle, AddParticipantError> addParticipant(final Consumer<BattleParticipantBuilder> builder, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+        return participantHandler.addParticipant(builder, transaction, node);
     }
 
     @Override
     public EventMap events() {
         return events;
+    }
+
+    public record SetupData(int chunkX, int chunkY, int chunkZ, Registry<Block> blockRegistry,
+                            Registry<Biome> biomeRegistry, SortedEventPhases<Stat<?>> statEventPhases,
+                            SortedEventPhases<StatChangeListeners.Listener<?>> listenerPhases) {
     }
 }

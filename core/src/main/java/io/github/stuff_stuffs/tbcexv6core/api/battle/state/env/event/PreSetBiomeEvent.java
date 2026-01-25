@@ -1,6 +1,6 @@
 package io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.event;
 
-import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTimeline;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventKey;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 import net.minecraft.core.Holder;

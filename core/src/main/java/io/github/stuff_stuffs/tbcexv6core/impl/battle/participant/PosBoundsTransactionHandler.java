@@ -1,7 +1,6 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.participant;
 
 import com.mojang.datafixers.util.Unit;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBounds;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
@@ -10,6 +9,8 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.event.PostParti
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.event.PreParticipantSetBoundsEvent;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.event.PreParticipantSetPosEvent;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.BattleState;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
+import io.github.stuff_stuffs.tbcexv6core.impl.battle.state.env.ServerBattleEnvironment;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventMap;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedBox;
@@ -17,8 +18,6 @@ import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedSize;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.DeltaSnapshotParticipant;
-
-import java.util.List;
 
 final class PosBoundsTransactionHandler extends DeltaSnapshotParticipant<PosBoundsTransactionHandler.Delta> {
     private final BattleParticipantState state;
@@ -33,8 +32,15 @@ final class PosBoundsTransactionHandler extends DeltaSnapshotParticipant<PosBoun
 
     @Override
     protected void revertDelta(final Delta delta) {
+        ((ServerBattleEnvironment) state.battle().environment()).update(bounds.outer(pos), delta.bounds.outer(delta.pos), delta.pos, delta.bounds, state.handle().participantId());
         pos = delta.pos;
         bounds = delta.bounds;
+    }
+
+    @Override
+    protected void delta(final Delta delta, final BattleTransactionContext transaction) {
+        ((ServerBattleEnvironment) state.battle().environment()).update(bounds.outer(pos), delta.bounds.outer(delta.pos), delta.pos, delta.bounds, state.handle().participantId());
+        super.delta(delta, transaction);
     }
 
     public Result<Unit, BattleParticipantState.SetPosError> setPos(final QuantizedPos pos, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
@@ -113,7 +119,7 @@ final class PosBoundsTransactionHandler extends DeltaSnapshotParticipant<PosBoun
                 }
                 yield false;
             }
-            case BattleParticipantBounds.Multipart(final List<QuantizedBox> boxes) -> {
+            case BattleParticipantBounds.Multipart(final QuantizedBox[] boxes) -> {
                 for (final QuantizedBox box : boxes) {
                     for (final BattleParticipantHandle participant : battle.participants(box.offset(pos), false)) {
                         if (!participant.equals(handle)) {

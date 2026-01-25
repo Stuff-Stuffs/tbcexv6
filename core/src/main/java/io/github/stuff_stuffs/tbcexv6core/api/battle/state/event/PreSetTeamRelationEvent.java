@@ -1,8 +1,8 @@
 package io.github.stuff_stuffs.tbcexv6core.api.battle.state.event;
 
-import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattleParticipantTeam;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattleParticipantTeamRelation;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventKey;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 

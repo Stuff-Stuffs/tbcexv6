@@ -3,7 +3,6 @@ package io.github.stuff_stuffs.tbcexv6core.api.battle.state;
 import com.mojang.datafixers.util.Unit;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.BattleEventSource;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.BattleHandle;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBuilder;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
@@ -12,6 +11,7 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattlePart
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachment;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachmentType;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.BattleEnvironment;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedBox;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
@@ -49,7 +49,7 @@ public interface BattleState extends BattleEventSource {
 
     Result<Unit, SetTeamRelationError> setTeamRelation(BattleParticipantTeam first, BattleParticipantTeam second, BattleParticipantTeamRelation relation, BattleTransactionContext transaction, BattleTimeline.Node node);
 
-    Result<BattleParticipantHandle, AddParticipantError> addParticipant(BattleParticipantTeam team, Consumer<BattleParticipantBuilder> builder, BattleTransactionContext transaction, BattleTimeline.Node node);
+    Result<BattleParticipantHandle, AddParticipantError> addParticipant(Consumer<BattleParticipantBuilder> builder, BattleTransactionContext transaction, BattleTimeline.Node node);
 
     Result.Failure<?, BattleState.SetTeamRelationError> SET_TEAM_RELATION_ERROR_SAME_TEAM = Result.failure(SetTeamRelationError.SAME_TEAM);
     Result.Failure<?, BattleState.SetTeamRelationError> SET_TEAM_RELATION_ERROR_EVENT = Result.failure(SetTeamRelationError.EVENT);

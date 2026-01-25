@@ -1,6 +1,6 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.state;
 
-import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTimeline;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachment;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachmentType;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;

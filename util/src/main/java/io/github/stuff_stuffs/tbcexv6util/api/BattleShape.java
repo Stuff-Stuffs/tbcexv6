@@ -12,7 +12,6 @@ public final class BattleShape {
     private static final int NORMAL = 1;
     private static final int EMPTY = 2;
     private static final int FULL = 3;
-    private static final int SCALE_TO_QUANTIZED = 2;
     private final long[] bits;
     private int flags = 0;
 

@@ -1,4 +1,4 @@
-package io.github.stuff_stuffs.tbcexv6core.api.battle.log;
+package io.github.stuff_stuffs.tbcexv6core.api.battle.timeline;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -8,12 +8,12 @@ import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionConte
 
 import java.util.Set;
 
-public record CausedByBattleTrace(Set<BattleTimeline.Handle> causes) {
-    public static Codec<CausedByBattleTrace> codec(final BattleTraceType.CodecContext context) {
+public record CausedByBattleTimelineData(Set<BattleTimeline.Handle> causes) {
+    public static Codec<CausedByBattleTimelineData> codec(final BattleTimelineDataType.CodecContext context) {
         final Codec<BattleTimeline.Handle> handleCodec = context.timeline().handleCodec();
         return RecordCodecBuilder.create(instance -> instance.group(
-                CodecUtil.set(handleCodec).fieldOf("causes").forGetter(CausedByBattleTrace::causes)
-        ).apply(instance, CausedByBattleTrace::new));
+                CodecUtil.set(handleCodec).fieldOf("causes").forGetter(CausedByBattleTimelineData::causes)
+        ).apply(instance, CausedByBattleTimelineData::new));
     }
 
     public static Set<BattleTimeline.Handle> causes(final BattleTimeline.Handle handle, final BattleTimeline timeline) {
@@ -22,7 +22,7 @@ public record CausedByBattleTrace(Set<BattleTimeline.Handle> causes) {
             return Set.of();
         }
 
-        final CausedByBattleTrace data = node.getData(BattleTraceTypes.CAUSED_BY_TYPE);
+        final CausedByBattleTimelineData data = node.getData(BattleTimelineDataTypes.CAUSED_BY_TYPE);
         if (data == null) {
             return Set.of();
         }
@@ -31,7 +31,7 @@ public record CausedByBattleTrace(Set<BattleTimeline.Handle> causes) {
     }
 
     public static void addCause(final BattleTimeline.Handle cause, final BattleTimeline.Handle effect, final BattleTimeline timeline, final BattleTransactionContext context) {
-        CausedBattleTrace.addEffectNoSync(cause, effect, timeline, context);
+        CausedBattleTimelineData.addEffectNoSync(cause, effect, timeline, context);
         addCauseNoSync(effect, cause, timeline, context);
     }
 
@@ -41,11 +41,11 @@ public record CausedByBattleTrace(Set<BattleTimeline.Handle> causes) {
             throw new IllegalArgumentException();
         }
 
-        final CausedByBattleTrace data = node.getData(BattleTraceTypes.CAUSED_BY_TYPE);
+        final CausedByBattleTimelineData data = node.getData(BattleTimelineDataTypes.CAUSED_BY_TYPE);
         if (data == null) {
-            node.putData(new CausedBattleTrace(Set.of(cause)), BattleTraceTypes.CAUSED_TYPE, context);
+            node.putData(new CausedBattleTimelineData(Set.of(cause)), BattleTimelineDataTypes.CAUSED_TYPE, context);
         } else {
-            node.putData(new CausedBattleTrace(TBCExV6Util.appendSet(data.causes, cause)), BattleTraceTypes.CAUSED_TYPE, context);
+            node.putData(new CausedBattleTimelineData(TBCExV6Util.appendSet(data.causes, cause)), BattleTimelineDataTypes.CAUSED_TYPE, context);
         }
     }
 }

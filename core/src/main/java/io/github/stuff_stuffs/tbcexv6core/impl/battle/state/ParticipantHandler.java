@@ -1,17 +1,17 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.state;
 
 import io.github.stuff_stuffs.tbcexv6core.api.battle.BattleHandle;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.log.BattleTimeline;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBounds;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBuilder;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.Stat;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.StatChangeListeners;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattleParticipantTeam;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.BattleState;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.PostAddParticipantEvent;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.PreAddParticipantEvent;
 import io.github.stuff_stuffs.tbcexv6core.impl.battle.participant.BattleParticipantBuilderImpl;
-import io.github.stuff_stuffs.tbcexv6core.impl.battle.participant.BattleParticipantStateImpl;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.TBCExV6Util;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventMap;
@@ -41,9 +41,9 @@ final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandl
     private @Nullable SequencedSet<BattleParticipantHandle> setCache;
     private long nextId = 0;
 
-    public ParticipantHandler(final BattleStateImpl state, SortedEventPhases<Stat<?>> phases, SortedEventPhases<StatChangeListeners.Listener<?>> listenerPhases, EventMap.Builder events) {
+    public ParticipantHandler(final BattleStateImpl state, final SortedEventPhases<Stat<?>> eventPhases, final SortedEventPhases<StatChangeListeners.Listener<?>> listenerPhases, final EventMap.Builder events) {
         this.state = state;
-        eventPhases = phases;
+        this.eventPhases = eventPhases;
         this.listenerPhases = listenerPhases;
         this.events = events;
         participants = new Long2ReferenceAVLTreeMap<>();
@@ -80,22 +80,27 @@ final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandl
         }
     }
 
-    public Result<BattleParticipantHandle, BattleState.AddParticipantError> addParticipant(BattleParticipantTeam team, Consumer<BattleParticipantBuilder> builder, BattleTransactionContext context, BattleTimeline.Node node) {
+    public Result<BattleParticipantHandle, BattleState.AddParticipantError> addParticipant(final Consumer<BattleParticipantBuilder> builder, final BattleTransactionContext context, final BattleTimeline.Node node) {
         //TODO NODE
-        BattleParticipantBuilderImpl stateBuilder = new BattleParticipantBuilderImpl(eventPhases, listenerPhases);
+        final BattleParticipantBuilderImpl stateBuilder = new BattleParticipantBuilderImpl(eventPhases, listenerPhases);
         builder.accept(stateBuilder);
-        try(BattleTransaction transaction = context.open()) {
-            //TODO events
+        try (final BattleTransaction transaction = context.open()) {
             if (!stateBuilder.bounds().checkPosition(stateBuilder.pos(), state.environment())) {
                 transaction.abort();
                 return BattleState.ADD_PARTICIPANT_ERROR_INITIALIZER.cast();
             }
 
-            long id = nextId++;
-            BattleParticipantState participantState = stateBuilder.build(state, events.build(), id);
+            final long id = nextId();
+            final BattleParticipantState participantState = stateBuilder.build(state, events.build(), id);
             add(id, participantState, transaction, node);
-            transaction.commit();
-            return Result.success(new BattleParticipantHandle(state.handle(), id));
+            if (!state.events().get(PreAddParticipantEvent.EVENT_KEY).invoker().preAddParticipantEvent(state, participantState.handle(), transaction, node)) {
+                transaction.abort();
+                return BattleState.ADD_PARTICIPANT_ERROR_EVENT.cast();
+            } else {
+                transaction.commit();
+                state.events().get(PostAddParticipantEvent.EVENT_KEY).invoker().postAddParticipantEvent(state, participantState.handle(), context, node);
+                return Result.success(new BattleParticipantHandle(state.handle(), id));
+            }
         }
     }
 
@@ -126,14 +131,14 @@ final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandl
         return state;
     }
 
-    public SequencedSet<BattleParticipantHandle> participants(QuantizedSize size, QuantizedPos pos, boolean fullyContained) {
-        List<BattleParticipantHandle> handles = new ArrayList<>();
-        QuantizedBox bounds = new QuantizedBox(size, pos);
-        for (BattleParticipantState state : participants.values()) {
+    public SequencedSet<BattleParticipantHandle> participants(final QuantizedSize size, final QuantizedPos pos, final boolean fullyContained) {
+        final List<BattleParticipantHandle> handles = new ArrayList<>();
+        final QuantizedBox bounds = new QuantizedBox(size, pos);
+        for (final BattleParticipantState state : participants.values()) {
             final BattleParticipantBounds participantBounds = state.bounds();
             final QuantizedPos participantPos = state.pos();
-            boolean accepted = fullyContained ? participantBounds.containedIn(bounds, participantPos) : participantBounds.collides(bounds, participantPos);
-            if(accepted) {
+            final boolean accepted = fullyContained ? participantBounds.containedIn(bounds, participantPos) : participantBounds.collides(bounds, participantPos);
+            if (accepted) {
                 handles.add(state.handle());
             }
         }

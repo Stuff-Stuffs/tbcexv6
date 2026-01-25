@@ -9,18 +9,16 @@ import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedSize;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.List;
-
 public sealed interface BattleParticipantBounds {
     record Simple(QuantizedSize size) implements BattleParticipantBounds {
 
         @Override
-        public boolean collides(QuantizedBox box, QuantizedPos pos) {
+        public boolean collides(final QuantizedBox box, final QuantizedPos pos) {
             return box.collides(size, pos);
         }
 
         @Override
-        public boolean containedIn(QuantizedBox box, QuantizedPos pos) {
+        public boolean containedIn(final QuantizedBox box, final QuantizedPos pos) {
             return box.contains(size, pos);
         }
 
@@ -28,17 +26,22 @@ public sealed interface BattleParticipantBounds {
         public boolean checkPosition(final QuantizedPos pos, final BattleEnvironment environment) {
             return check(size, pos, environment);
         }
-    }
 
-    record Multipart(List<QuantizedBox> offsetBoxes) implements BattleParticipantBounds {
-        public List<QuantizedBox> at(final QuantizedPos pos) {
-            return offsetBoxes.stream().map(b -> b.offset(pos)).toList();
+        @Override
+        public QuantizedBox outer(final QuantizedPos pos) {
+            return new QuantizedBox(size, pos);
         }
 
         @Override
-        public boolean collides(QuantizedBox box, QuantizedPos pos) {
-            for (int i = 0, size = offsetBoxes.size(); i < size; i++) {
-                QuantizedBox offsetBox = offsetBoxes.get(i);
+        public boolean collides(final BattleShape shape, final int x, final int y, final int z, final QuantizedPos pos) {
+            return shape.collides(size, pos.qX(), pos.qY(), pos.qZ(), x, y, z);
+        }
+    }
+
+    record Multipart(QuantizedBox[] offsetBoxes) implements BattleParticipantBounds {
+        @Override
+        public boolean collides(final QuantizedBox box, final QuantizedPos pos) {
+            for (final QuantizedBox offsetBox : offsetBoxes) {
                 if (box.collides(offsetBox.size(), offsetBox.pos(), pos)) {
                     return true;
                 }
@@ -47,10 +50,9 @@ public sealed interface BattleParticipantBounds {
         }
 
         @Override
-        public boolean containedIn(QuantizedBox box, QuantizedPos pos) {
+        public boolean containedIn(final QuantizedBox box, final QuantizedPos pos) {
             boolean contained = true;
-            for (int i = 0, size = offsetBoxes.size(); i < size; i++) {
-                QuantizedBox offsetBox = offsetBoxes.get(i);
+            for (final QuantizedBox offsetBox : offsetBoxes) {
                 contained &= box.contains(offsetBox.size(), offsetBox.pos(), pos);
             }
             return contained;
@@ -58,16 +60,64 @@ public sealed interface BattleParticipantBounds {
 
         @Override
         public boolean checkPosition(final QuantizedPos pos, final BattleEnvironment environment) {
-            for (int i = 0, size = offsetBoxes.size(); i < size; i++) {
-                final QuantizedBox box = offsetBoxes.get(i);
-                final QuantizedPos offset = box.pos();
-                if (!check(box.size(), offset.qX() + pos.qX(), offset.qY() + pos.qY(), offset.qZ() + pos.qZ(), environment)) {
+            for (final QuantizedBox offsetBox : offsetBoxes) {
+                final QuantizedPos offset = offsetBox.pos();
+                if (!check(offsetBox.size(), offset.qX() + pos.qX(), offset.qY() + pos.qY(), offset.qZ() + pos.qZ(), environment)) {
                     return false;
                 }
             }
             return true;
         }
+
+        @Override
+        public QuantizedBox outer(final QuantizedPos pos) {
+            int minX = Integer.MAX_VALUE;
+            int minY = Integer.MAX_VALUE;
+            int minZ = Integer.MAX_VALUE;
+
+            int maxX = Integer.MIN_VALUE;
+            int maxY = Integer.MIN_VALUE;
+            int maxZ = Integer.MIN_VALUE;
+
+            for (final QuantizedBox offsetBox : offsetBoxes) {
+                minX = Math.min(minX, offsetBox.qlx());
+                minY = Math.min(minY, offsetBox.qly());
+                minZ = Math.min(minZ, offsetBox.qlz());
+
+                maxX = Math.max(maxX, offsetBox.qux());
+                maxY = Math.max(maxY, offsetBox.quy());
+                maxZ = Math.max(maxZ, offsetBox.quz());
+            }
+
+            final int width = (maxX - pos.qX()) - (minX - pos.qX());
+            final int height = maxY - minY;
+            final int depth = (maxZ - pos.qZ()) - (minZ - pos.qZ());
+
+            final int x = (maxX + minX) / 2;
+            final int y = minY;
+            final int z = (maxZ + minZ) / 2;
+
+            return new QuantizedBox(new QuantizedSize(width, height, depth), new QuantizedPos(x, y, z));
+        }
+
+        @Override
+        public boolean collides(final BattleShape shape, final int x, final int y, final int z, final QuantizedPos pos) {
+            for (final QuantizedBox offsetBox : offsetBoxes) {
+                final QuantizedPos offset = offsetBox.pos();
+                final int qx = offset.qX() + pos.qX();
+                final int qy = offset.qX() + pos.qY();
+                final int qz = offset.qX() + pos.qZ();
+                if (shape.collides(offsetBox.size(), qx, qy, qz, x, y, z)) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
+
+    QuantizedBox outer(QuantizedPos pos);
+
+    boolean collides(BattleShape shape, int x, int y, int z, QuantizedPos pos);
 
     boolean collides(QuantizedBox box, QuantizedPos pos);
 

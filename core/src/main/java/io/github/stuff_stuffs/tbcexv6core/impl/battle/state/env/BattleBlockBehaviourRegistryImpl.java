@@ -60,7 +60,7 @@ public class BattleBlockBehaviourRegistryImpl implements BattleBlockBehaviourReg
     public void register(final Block block, final BattleBlockBehaviour behaviour) {
         final int id = ((BlockExt) block).tbcexv6$internalId();
         resizeTo(id + 1);
-        @Nullable final BattleBlockBehaviour[] behaviours = this.behaviours;
+        final @Nullable BattleBlockBehaviour[] behaviours = this.behaviours;
         final InitState[] registered = this.registered;
         if (registered[id] == InitState.REGISTERED) {
             throw new RuntimeException("Already registered a behaviour to " + block);
