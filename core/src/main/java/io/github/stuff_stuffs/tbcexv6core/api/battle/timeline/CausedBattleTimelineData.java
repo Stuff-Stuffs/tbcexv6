@@ -9,6 +9,10 @@ import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionConte
 import java.util.Set;
 
 public record CausedBattleTimelineData(Set<BattleTimeline.Handle> caused) {
+    public CausedBattleTimelineData{
+        caused = Set.copyOf(caused);
+    }
+
     public static Codec<CausedBattleTimelineData> codec(final BattleTimelineDataType.CodecContext context) {
         final Codec<BattleTimeline.Handle> handleCodec = context.timeline().handleCodec();
         return RecordCodecBuilder.create(instance -> instance.group(

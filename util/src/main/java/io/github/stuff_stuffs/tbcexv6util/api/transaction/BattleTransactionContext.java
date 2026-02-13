@@ -12,16 +12,10 @@ public interface BattleTransactionContext {
     @Nullable
     BattleTransactionContext outerTransaction();
 
-    void addCloseCallback(CloseCallback callback);
-
-    void addCommitCallback(CommitCallback callback);
+    void addCloseCallback(CloseCallback callback);;
 
     interface CloseCallback {
         void onClose(BattleTransactionContext context, Result result);
-    }
-
-    interface CommitCallback {
-        void onCommit();
     }
 
     enum Result {

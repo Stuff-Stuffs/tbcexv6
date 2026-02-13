@@ -183,7 +183,7 @@ public final class BattleShape {
     }
 
     public static final class ShapeBuilder {
-        private long[] bits;
+        private final long[] bits;
 
         private ShapeBuilder() {
             bits = new long[8];

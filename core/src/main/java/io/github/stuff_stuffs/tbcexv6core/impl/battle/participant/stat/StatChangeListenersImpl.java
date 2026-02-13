@@ -1,8 +1,9 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.participant.stat;
 
-import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.Stat;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.ParticipantStatContainer;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.Stat;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.StatChangeListeners;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventMap;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventPhase;
 import io.github.stuff_stuffs.tbcexv6util.api.event.SortedEventPhases;
@@ -69,9 +70,9 @@ class StatChangeListenersImpl implements StatChangeListeners {
 
             //noinspection unchecked,SuspiciousToArrayCall
             final Listener<T>[] arr = list.toArray(Listener[]::new);
-            return (oldValue, newValue, transaction, node) -> {
+            return (oldValue, newValue, cursor) -> {
                 for (final Listener<T> listener : arr) {
-                    listener.onChange(oldValue, newValue, transaction, node);
+                    listener.onChange(oldValue, newValue, cursor);
                 }
             };
         }
@@ -90,16 +91,15 @@ class StatChangeListenersImpl implements StatChangeListeners {
         }
 
         @Override
-        public EventMap.Token register(final Listener<T> event, final BattleTransactionContext transaction) {
-            return register(event, phases.defaultPhase(), transaction);
+        public EventMap.Token register(final Listener<T> event, BattleTimeline.CursorContext cursor) {
+            return register(event, phases.defaultPhase(), cursor);
         }
 
         @Override
-        public EventMap.Token register(final Listener<T> listener, final EventPhase<Listener<?>> phase, final BattleTransactionContext transaction) {
-            transaction.checkOpen();
+        public EventMap.Token register(final Listener<T> listener, final EventPhase<Listener<?>> phase, BattleTimeline.CursorContext cursor) {
             final TokenImpl<T> token = new TokenImpl<>(nextId++, phase, this);
             events.put(token, listener);
-            snapshotParticipant.delta(token, null, cachedInvoker, transaction);
+            snapshotParticipant.delta(token, null, cachedInvoker, cursor.transaction());
             cachedInvoker = null;
             return token;
         }

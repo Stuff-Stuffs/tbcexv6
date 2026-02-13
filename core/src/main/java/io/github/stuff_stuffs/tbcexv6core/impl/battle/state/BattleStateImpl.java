@@ -2,7 +2,6 @@ package io.github.stuff_stuffs.tbcexv6core.impl.battle.state;
 
 import com.mojang.datafixers.util.Unit;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.BattleHandle;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBuilder;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
@@ -14,13 +13,13 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.state.BattleState;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachment;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachmentType;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.BattleEnvironment;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.impl.battle.state.env.ServerBattleEnvironment;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventMap;
 import io.github.stuff_stuffs.tbcexv6util.api.event.SortedEventPhases;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedSize;
-import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 import net.minecraft.core.Registry;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -73,13 +72,13 @@ public class BattleStateImpl implements BattleState {
     }
 
     @Override
-    public <T extends BattleAttachment> void setAttachment(final T value, final BattleAttachmentType<T> type, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        attachmentHandler.set(value, type, transaction, node);
+    public <T extends BattleAttachment> void setAttachment(final T value, final BattleAttachmentType<T> type, final BattleTimeline.CursorContext cursor) {
+        attachmentHandler.set(value, type, cursor);
     }
 
     @Override
-    public void removeAttachment(final BattleAttachmentType<?> type, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        attachmentHandler.remove(type, transaction, node);
+    public void removeAttachment(final BattleAttachmentType<?> type, final BattleTimeline.CursorContext cursor) {
+        attachmentHandler.remove(type, cursor);
     }
 
     @Override
@@ -93,13 +92,13 @@ public class BattleStateImpl implements BattleState {
     }
 
     @Override
-    public Result<Unit, SetTeamRelationError> setTeamRelation(final BattleParticipantTeam first, final BattleParticipantTeam second, final BattleParticipantTeamRelation relation, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        return teamHandler.setTeamRelation(first, second, relation, transaction, node);
+    public Result<Unit, SetTeamRelationError> setTeamRelation(final BattleParticipantTeam first, final BattleParticipantTeam second, final BattleParticipantTeamRelation relation, final BattleTimeline.CursorContext cursor) {
+        return teamHandler.setTeamRelation(first, second, relation, cursor);
     }
 
     @Override
-    public Result<BattleParticipantHandle, AddParticipantError> addParticipant(final Consumer<BattleParticipantBuilder> builder, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        return participantHandler.addParticipant(builder, transaction, node);
+    public Result<BattleParticipantHandle, AddParticipantError> addParticipant(final Consumer<BattleParticipantBuilder> builder, final BattleTimeline.CursorContext cursor) {
+        return participantHandler.addParticipant(builder, cursor);
     }
 
     @Override

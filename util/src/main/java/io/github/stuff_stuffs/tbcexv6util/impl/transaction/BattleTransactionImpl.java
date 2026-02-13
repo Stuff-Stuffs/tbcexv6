@@ -9,8 +9,7 @@ import java.util.List;
 
 public class BattleTransactionImpl implements BattleTransaction {
     private final @Nullable BattleTransactionImpl parent;
-    private final List<CloseCallback> callbacks = new ArrayList<>();
-    private final List<CommitCallback> commitCallbacks = new ArrayList<>();
+    private final List<CloseCallback> callbacks;
     private final int depth;
     private @Nullable BattleTransactionImpl openChild = null;
     private @Nullable Result result = null;
@@ -18,27 +17,25 @@ public class BattleTransactionImpl implements BattleTransaction {
 
     public BattleTransactionImpl() {
         parent = null;
+        callbacks = new ArrayList<>();
         depth = 0;
     }
 
     public BattleTransactionImpl(final BattleTransactionImpl parent) {
         this.parent = parent;
+        callbacks = new ArrayList<>();
         depth = parent.depth + 1;
     }
 
     @Override
     public void commit() {
-        if (result != null) {
-            throw new IllegalStateException("Transaction already Closed!");
-        }
+        checkOpen();
         result = Result.COMMITED;
     }
 
     @Override
     public void abort() {
-        if (result != null) {
-            throw new IllegalStateException("Transaction already Closed!");
-        }
+        checkOpen();
         result = Result.ABORTED;
     }
 
@@ -71,16 +68,6 @@ public class BattleTransactionImpl implements BattleTransaction {
 
         for (int size = callbacks.size(), i = size - 1; i >= 0; i--) {
             callbacks.get(i).onClose(this, result);
-        }
-
-        if (result == Result.COMMITED) {
-            if (parent == null) {
-                for (int size = commitCallbacks.size(), i = size - 1; i >= 0; i--) {
-                    commitCallbacks.get(i).onCommit();
-                }
-            } else {
-                parent.commitCallbacks.addAll(commitCallbacks);
-            }
         }
 
         if (parent != null) {
@@ -123,11 +110,5 @@ public class BattleTransactionImpl implements BattleTransaction {
     public void addCloseCallback(final CloseCallback callback) {
         checkOpen();
         callbacks.add(callback);
-    }
-
-    @Override
-    public void addCommitCallback(final CommitCallback callback) {
-        checkOpen();
-        commitCallbacks.add(callback);
     }
 }

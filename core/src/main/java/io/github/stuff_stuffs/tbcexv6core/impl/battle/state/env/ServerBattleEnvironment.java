@@ -2,7 +2,6 @@ package io.github.stuff_stuffs.tbcexv6core.impl.battle.state.env;
 
 import com.mojang.datafixers.util.Unit;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.BattleBounds;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBounds;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.BattleState;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.BattleBlockBehaviour;
@@ -12,13 +11,13 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.event.PostSetBiom
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.event.PostSetBlockStateEvent;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.event.PreSetBiomeEvent;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.event.PreSetBlockStateEvent;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.BattleShape;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventMap;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedBox;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedSize;
-import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.DeltaSnapshotParticipant;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -115,8 +114,8 @@ public class ServerBattleEnvironment extends DeltaSnapshotParticipant<ServerBatt
     }
 
     @Override
-    public Result<Unit, SetBoundsError> setBounds(final BattleBounds bounds, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        return boundsHandler.setBounds(bounds, transaction, node);
+    public Result<Unit, SetBoundsError> setBounds(final BattleBounds bounds, final BattleTimeline.CursorContext cursor) {
+        return boundsHandler.setBounds(bounds, cursor);
     }
 
     @Override
@@ -132,7 +131,7 @@ public class ServerBattleEnvironment extends DeltaSnapshotParticipant<ServerBatt
     }
 
     @Override
-    public Result<Unit, SetBlockStateError> setBlockState(final int x, final int y, final int z, final BlockState state, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+    public Result<Unit, SetBlockStateError> setBlockState(final int x, final int y, final int z, final BlockState state, final BattleTimeline.CursorContext cursor) {
         //TODO node
         final int xc = x / 16;
         final int yc = y / 16;
@@ -161,33 +160,33 @@ public class ServerBattleEnvironment extends DeltaSnapshotParticipant<ServerBatt
             }
         }
 
-        final boolean ret = preSetBlockStateEvent.invoker().preSetBlockStateEvent(x & 15, y & 15, z & 15, current, state, transaction, node);
+        final boolean ret = preSetBlockStateEvent.invoker().preSetBlockStateEvent(x & 15, y & 15, z & 15, current, state, cursor);
         if (!ret) {
             return SET_BLOCK_STATE_ERROR_EVENT.cast();
         }
 
         section.states().set(x, y, z, state);
 
-        delta(new BlockDelta(x, y, z, current), transaction);
+        delta(new BlockDelta(x, y, z, current), cursor.transaction());
 
-        postSetBlockStateEvent.invoker().postSetBlockStateEvent(x & 15, y & 15, z & 15, current, state, transaction, node);
+        postSetBlockStateEvent.invoker().postSetBlockStateEvent(x & 15, y & 15, z & 15, current, state, cursor);
 
-        update(x + 1, y, z, Direction.WEST, current, state, transaction, node);
-        update(x - 1, y, z, Direction.EAST, current, state, transaction, node);
-        update(x, y, z + 1, Direction.NORTH, current, state, transaction, node);
-        update(x, y, z - 1, Direction.SOUTH, current, state, transaction, node);
-        update(x, y + 1, z, Direction.DOWN, current, state, transaction, node);
-        update(x, y - 1, z, Direction.UP, current, state, transaction, node);
+        update(x + 1, y, z, Direction.WEST, current, state, cursor);
+        update(x - 1, y, z, Direction.EAST, current, state, cursor);
+        update(x, y, z + 1, Direction.NORTH, current, state, cursor);
+        update(x, y, z - 1, Direction.SOUTH, current, state, cursor);
+        update(x, y + 1, z, Direction.DOWN, current, state, cursor);
+        update(x, y - 1, z, Direction.UP, current, state, cursor);
 
         return Result.Success.UNIT.cast();
     }
 
-    private void update(final int nx, final int ny, final int nz, final Direction direction, final BlockState oldState, final BlockState newState, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+    private void update(final int nx, final int ny, final int nz, final Direction direction, final BlockState oldState, final BlockState newState, final BattleTimeline.CursorContext cursor) {
         final BlockState state = blockstate(nx, ny, nz);
         final BattleBlockBehaviour behaviour = BattleBlockBehaviourRegistry.INSTANCE.get(state.getBlock());
         final BlockState changedState = behaviour.handleNeighborChanged(state, newState, oldState, nx, ny, nz, direction);
         if (changedState != state) {
-            setBlockState(nx, ny, nz, changedState, transaction, node);
+            setBlockState(nx, ny, nz, changedState, cursor);
         }
     }
 
@@ -204,7 +203,7 @@ public class ServerBattleEnvironment extends DeltaSnapshotParticipant<ServerBatt
     }
 
     @Override
-    public Result<Unit, SetBiomeError> setBiome(final int x, final int y, final int z, final Holder<Biome> biome, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+    public Result<Unit, SetBiomeError> setBiome(final int x, final int y, final int z, final Holder<Biome> biome, final BattleTimeline.CursorContext cursor) {
         //TODO node
         final int xc = x / 16;
         final int yc = y / 16;
@@ -215,15 +214,15 @@ public class ServerBattleEnvironment extends DeltaSnapshotParticipant<ServerBatt
         final ChunkSection section = sections[xc + yc * chunksX + zc * chunksX * chunksY];
         final Holder<Biome> oldBiome = section.biomes.get((x >> 2) & 3, (y >> 2) & 3, (z >> 2) & 3);
 
-        final boolean ret = preSetBiomeEvent.invoker().preSetBiomeEvent((x >> 2) & 3, (y >> 2) & 3, (z >> 2) & 3, oldBiome, biome, transaction, node);
+        final boolean ret = preSetBiomeEvent.invoker().preSetBiomeEvent((x >> 2) & 3, (y >> 2) & 3, (z >> 2) & 3, oldBiome, biome, cursor);
         if (!ret) {
             return SET_BIOME_ERROR_EVENT.cast();
         }
 
         section.biomes.set((x >> 2) & 3, (y >> 2) & 3, (z >> 2) & 3, biome);
-        delta(new BiomeDelta(x, y, z, oldBiome), transaction);
+        delta(new BiomeDelta(x, y, z, oldBiome), cursor.transaction());
 
-        postSetBiomeEvent.invoker().postSetBiomeEvent((x >> 2) & 3, (y >> 2) & 3, (z >> 2) & 3, oldBiome, biome, transaction, node);
+        postSetBiomeEvent.invoker().postSetBiomeEvent((x >> 2) & 3, (y >> 2) & 3, (z >> 2) & 3, oldBiome, biome, cursor);
 
         return Result.Success.UNIT.cast();
     }

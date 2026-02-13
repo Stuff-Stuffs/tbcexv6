@@ -1,11 +1,10 @@
 package io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat;
 
-import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventPhase;
 import io.github.stuff_stuffs.tbcexv6util.api.event.SortedEventPhases;
-import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransaction;
 
 public interface ParticipantStatContainer {
     BattleParticipantState state();
@@ -16,13 +15,13 @@ public interface ParticipantStatContainer {
 
     <T> T get(Stat<T> stat);
 
-    <T> Token<T> addModifier(Stat<T> stat, StatModifier<T> modifier, EventPhase<Stat<?>> phase, BattleTransaction transaction, BattleTimeline.Node node);
+    <T> Token<T> addModifier(Stat<T> stat, StatModifier<T> modifier, EventPhase<Stat<?>> phase, BattleTimeline.CursorContext cursor);
 
     boolean active(Token<?> token);
 
     <T> StatModifier<T> modifier(Token<T> token);
 
-    void remove(Token<?> token, BattleTransaction transaction, BattleTimeline.Node node);
+    void remove(Token<?> token, BattleTimeline.CursorContext cursor);
 
     interface Token<T> {
         BattleParticipantHandle parent();

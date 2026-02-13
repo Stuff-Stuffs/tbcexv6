@@ -17,6 +17,10 @@ public final class TBCExV6Util {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
+    public static <K, V> Map<K, V> append(final Map<K, V> map, final K key, final V value) {
+        return Map.copyOf(new AppendedMap<>(map, key, value));
+    }
+
     @SafeVarargs
     public static <T> SequencedSet<T> sequencedSetOf(final T... arr) {
         return SequencedArraySet.of(arr);
@@ -256,6 +260,82 @@ public final class TBCExV6Util {
         @Override
         public void clear() {
             throw new UnsupportedOperationException();
+        }
+    }
+
+    private static final class AppendedMap<K, V> implements Map<K, V> {
+        private final Map<K, V> delegate;
+        private final K key;
+        private final V value;
+
+        private AppendedMap(final Map<K, V> delegate, final K key, final V value) {
+            this.delegate = delegate;
+            this.key = key;
+            this.value = value;
+        }
+
+        @Override
+        public int size() {
+            return delegate.size() + 1;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return false;
+        }
+
+        @Override
+        public boolean containsKey(final Object key) {
+            return delegate.containsKey(key) || (this.key.equals(key));
+        }
+
+        @Override
+        public boolean containsValue(final Object value) {
+            return delegate.containsValue(key) || (this.value.equals(value));
+        }
+
+        @Override
+        public V get(final Object key) {
+            if (this.key.equals(key)) {
+                return value;
+            }
+            return delegate.get(value);
+        }
+
+        @Override
+        public V put(final K key, final V value) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public V remove(final Object key) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void putAll(final Map<? extends K, ? extends V> m) {
+            throw new UnsupportedOperationException();
+
+        }
+
+        @Override
+        public void clear() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Set<K> keySet() {
+            return Set.of();
+        }
+
+        @Override
+        public Collection<V> values() {
+            return List.of();
+        }
+
+        @Override
+        public Set<Entry<K, V>> entrySet() {
+            return appendSet(delegate.entrySet(), Map.entry(key, value));
         }
     }
 

@@ -23,15 +23,15 @@ public interface BattleEnvironment {
 
     BattleBounds bounds();
 
-    Result<Unit, SetBoundsError> setBounds(BattleBounds bounds, BattleTransactionContext transaction, BattleTimeline.Node node);
+    Result<Unit, SetBoundsError> setBounds(BattleBounds bounds, BattleTimeline.CursorContext cursor);
 
     BlockState blockstate(int x, int y, int z);
 
-    Result<Unit, SetBlockStateError> setBlockState(int x, int y, int z, BlockState state, BattleTransactionContext transaction, BattleTimeline.Node node);
+    Result<Unit, SetBlockStateError> setBlockState(int x, int y, int z, BlockState state, BattleTimeline.CursorContext cursor);
 
     Holder<Biome> biome(int x, int y, int z);
 
-    Result<Unit, SetBiomeError> setBiome(int x, int y, int z, Holder<Biome> biome, BattleTransactionContext transaction, BattleTimeline.Node node);
+    Result<Unit, SetBiomeError> setBiome(int x, int y, int z, Holder<Biome> biome, BattleTimeline.CursorContext cursor);
 
     Result.Failure<?, SetBlockStateError> SET_BLOCK_STATE_ERROR_OUT_OF_BOUNDS = Result.failure(SetBlockStateError.OUT_OF_BOUNDS);
     Result.Failure<?, SetBlockStateError> SET_BLOCK_STATE_ERROR_PARTICIPANT_COLLISION = Result.failure(SetBlockStateError.PARTICIPANT_COLLISION);

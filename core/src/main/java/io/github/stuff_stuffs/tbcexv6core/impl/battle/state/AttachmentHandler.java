@@ -1,9 +1,8 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.state;
 
-import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachment;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAttachmentType;
-import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.DeltaSnapshotParticipant;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import org.jspecify.annotations.Nullable;
@@ -28,21 +27,26 @@ final class AttachmentHandler extends DeltaSnapshotParticipant<AttachmentHandler
         }
     }
 
-    public <T extends BattleAttachment> void set(final T value, final BattleAttachmentType<T> type, final BattleTransactionContext transaction, BattleTimeline.Node node) {
+    public <T extends BattleAttachment> void set(final T value, final BattleAttachmentType<T> type, final BattleTimeline.CursorContext cursor) {
         //TODO NODE
         final BattleAttachment old = attachments.put(type, value);
-        delta(new Delta(type, old), transaction);
+        delta(new Delta(type, old), cursor.transaction());
+        if (old != null) {
+            old.deinit(state, cursor);
+        }
+        value.init(state, cursor);
     }
 
-    public void remove(BattleAttachmentType<?> type, final BattleTransactionContext transaction, BattleTimeline.Node node) {
+    public void remove(final BattleAttachmentType<?> type, final BattleTimeline.CursorContext cursor) {
         //TODO NODE
         final BattleAttachment value = attachments.remove(type);
         if (value != null) {
-            delta(new Delta(type, value), transaction);
+            delta(new Delta(type, value), cursor.transaction());
+            value.deinit(state, cursor);
         }
     }
 
-    public <T extends BattleAttachment> @Nullable T get(BattleAttachmentType<T> type) {
+    public <T extends BattleAttachment> @Nullable T get(final BattleAttachmentType<T> type) {
         //noinspection unchecked
         return (T) attachments.get(type);
     }

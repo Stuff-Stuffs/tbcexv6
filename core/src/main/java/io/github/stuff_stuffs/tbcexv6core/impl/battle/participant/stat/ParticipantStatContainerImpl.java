@@ -1,6 +1,5 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.participant.stat;
 
-import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.event.ParticipantAnyStatChangedEvent;
@@ -8,6 +7,7 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.Participan
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.Stat;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.StatChangeListeners;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.StatModifier;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventPhase;
 import io.github.stuff_stuffs.tbcexv6util.api.event.SortedEventPhases;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransaction;
@@ -68,9 +68,9 @@ public class ParticipantStatContainerImpl implements ParticipantStatContainer {
     }
 
     @Override
-    public <T> Token<T> addModifier(final Stat<T> stat, final StatModifier<T> modifier, final EventPhase<Stat<?>> phase, final BattleTransaction transaction, final BattleTimeline.Node node) {
+    public <T> Token<T> addModifier(final Stat<T> stat, final StatModifier<T> modifier, final EventPhase<Stat<?>> phase, BattleTimeline.CursorContext cursor) {
         final Entry<T> entry = getEntry(stat);
-        final long key = entry.addModifier(modifier, phase, transaction, node);
+        final long key = entry.addModifier(modifier, phase, cursor);
         return new TokenImpl<>(stat, state.handle(), phase, key);
     }
 
@@ -88,11 +88,11 @@ public class ParticipantStatContainerImpl implements ParticipantStatContainer {
     }
 
     @Override
-    public void remove(final Token<?> token, final BattleTransaction transaction, final BattleTimeline.Node node) {
+    public void remove(final Token<?> token, BattleTimeline.CursorContext cursor) {
         if (!active(token)) {
             throw new IllegalArgumentException();
         }
-        getEntry(token.stat()).removeModifier(((TokenImpl<?>) token).k, transaction, node);
+        getEntry(token.stat()).removeModifier(((TokenImpl<?>) token).k, cursor);
     }
 
     private <T> Entry<T> getEntry(final Stat<T> stat) {
@@ -152,21 +152,21 @@ public class ParticipantStatContainerImpl implements ParticipantStatContainer {
             return modifiers.containsKey(k);
         }
 
-        public void removeModifier(final long key, final BattleTransaction transaction, final BattleTimeline.Node node) {
+        public void removeModifier(final long key, final BattleTimeline.CursorContext cursor) {
             //TODO node
-            set(key, null, null, transaction, node);
+            set(key, null, null, cursor);
         }
 
-        public long addModifier(final StatModifier<T> modifier, final EventPhase<Stat<?>> phase, final BattleTransaction transaction, final BattleTimeline.Node node) {
+        public long addModifier(final StatModifier<T> modifier, final EventPhase<Stat<?>> phase, final BattleTimeline.CursorContext cursor) {
             //TODO node
             final long key = nextKey++;
-            set(key, modifier, phase, transaction, node);
+            set(key, modifier, phase, cursor);
 
 
             return key;
         }
 
-        private void set(final long key, final @Nullable StatModifier<T> modifier, final @Nullable EventPhase<Stat<?>> phase, final BattleTransaction transaction, final BattleTimeline.Node node) {
+        private void set(final long key, final @Nullable StatModifier<T> modifier, final @Nullable EventPhase<Stat<?>> phase, final BattleTimeline.CursorContext cursor) {
             //noinspection NullableProblems
             @Nullable final PhasedModifier<T> oldModifier;
             if (modifier == null || phase == null) {
@@ -178,11 +178,11 @@ public class ParticipantStatContainerImpl implements ParticipantStatContainer {
 
             sorted = null;
             updateValue();
-            delta(delta, transaction);
+            delta(delta, cursor.transaction());
 
             if (!delta.value.equals(value)) {
-                parent.events.get(stat).invoker().onChange(delta.value, value, transaction, node);
-                parent.state.events().get(ParticipantAnyStatChangedEvent.EVENT_KEY).invoker().onStatChange(delta.value, stat, transaction, node);
+                parent.events.get(stat).invoker().onChange(delta.value, value, cursor);
+                parent.state.events().get(ParticipantAnyStatChangedEvent.EVENT_KEY).invoker().onStatChange(delta.value, stat, cursor);
             }
         }
 

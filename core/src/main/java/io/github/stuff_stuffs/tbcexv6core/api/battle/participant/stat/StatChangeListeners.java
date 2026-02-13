@@ -18,12 +18,12 @@ public interface StatChangeListeners {
 
         Listener<T> invoker();
 
-        EventMap.Token register(Listener<T> event, BattleTransactionContext transaction);
+        EventMap.Token register(Listener<T> event, BattleTimeline.CursorContext cursor);
 
-        EventMap.Token register(Listener<T> event, EventPhase<Listener<?>> phase, BattleTransactionContext transaction);
+        EventMap.Token register(Listener<T> event, EventPhase<Listener<?>> phase, BattleTimeline.CursorContext cursor);
     }
 
     interface Listener<T> {
-        void onChange(T oldValue, T newValue, BattleTransactionContext transaction, BattleTimeline.Node node);
+        void onChange(T oldValue, T newValue, BattleTimeline.CursorContext cursor);
     }
 }

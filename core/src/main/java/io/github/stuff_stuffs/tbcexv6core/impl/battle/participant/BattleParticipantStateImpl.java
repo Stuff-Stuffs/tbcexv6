@@ -1,7 +1,6 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.participant;
 
 import com.mojang.datafixers.util.Unit;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBounds;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
@@ -10,11 +9,11 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.attachment.Batt
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.ParticipantStatContainer;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattleParticipantTeam;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.BattleState;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.impl.battle.participant.stat.StatContainerBuilderImpl;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventMap;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
-import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 
 import java.util.Optional;
 
@@ -57,8 +56,8 @@ public class BattleParticipantStateImpl implements BattleParticipantState {
     }
 
     @Override
-    public Result<Unit, SetPosError> setPos(final QuantizedPos pos, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        return posBoundsHandler.setPos(pos, transaction, node);
+    public Result<Unit, SetPosError> setPos(final QuantizedPos pos, final BattleTimeline.CursorContext cursor) {
+        return posBoundsHandler.setPos(pos, cursor);
     }
 
     @Override
@@ -67,8 +66,8 @@ public class BattleParticipantStateImpl implements BattleParticipantState {
     }
 
     @Override
-    public Result<Unit, SetBoundsError> setBounds(final BattleParticipantBounds bounds, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        return posBoundsHandler.setBounds(bounds, transaction, node);
+    public Result<Unit, SetBoundsError> setBounds(final BattleParticipantBounds bounds, final BattleTimeline.CursorContext cursor) {
+        return posBoundsHandler.setBounds(bounds, cursor);
     }
 
     @Override
@@ -77,23 +76,23 @@ public class BattleParticipantStateImpl implements BattleParticipantState {
     }
 
     @Override
-    public Result<Unit, SetHealthError> setHealth(final int health, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        return healthHandler.setHealth(health, transaction, node);
+    public Result<Unit, SetHealthError> setHealth(final int health, final BattleTimeline.CursorContext cursor) {
+        return healthHandler.setHealth(health, cursor);
     }
 
     @Override
     public <T extends BattleParticipantAttachment> Optional<T> attachment(final BattleParticipantAttachmentType<T> type) {
-        return Optional.empty();
+        return Optional.ofNullable(attachmentHandler.get(type));
     }
 
     @Override
-    public <T extends BattleParticipantAttachment> void setAttachment(final T value, final BattleParticipantAttachmentType<T> type, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        attachmentHandler.set(value, type, transaction, node);
+    public <T extends BattleParticipantAttachment> void setAttachment(final T value, final BattleParticipantAttachmentType<T> type, final BattleTimeline.CursorContext cursor) {
+        attachmentHandler.set(value, type, cursor);
     }
 
     @Override
-    public void removeAttachment(final BattleParticipantAttachmentType<?> type, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        attachmentHandler.remove(type, transaction, node);
+    public void removeAttachment(final BattleParticipantAttachmentType<?> type, final BattleTimeline.CursorContext cursor) {
+        attachmentHandler.remove(type, cursor);
     }
 
     @Override
@@ -102,8 +101,8 @@ public class BattleParticipantStateImpl implements BattleParticipantState {
     }
 
     @Override
-    public Result<Unit, SetTeamError> setTeam(final BattleParticipantTeam team, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        return teamHandler.setTeam(team, transaction, node);
+    public Result<Unit, SetTeamError> setTeam(final BattleParticipantTeam team, final BattleTimeline.CursorContext cursor) {
+        return teamHandler.setTeam(team, cursor);
     }
 
     @Override

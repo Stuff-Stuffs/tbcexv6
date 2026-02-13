@@ -1,13 +1,13 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.state;
 
 import com.mojang.datafixers.util.Unit;
-import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattleParticipantTeam;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattleParticipantTeamRelation;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.BattleState;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.PostSetTeamRelationEvent;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.PreSetTeamRelationEvent;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.event.EventMap;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
@@ -57,8 +57,8 @@ final class TeamHandler extends DeltaSnapshotParticipant<TeamHandler.Delta> {
         }
     }
 
-    public Result<Unit, BattleState.SetTeamRelationError> setTeamRelation(BattleParticipantTeam first, BattleParticipantTeam second, final BattleParticipantTeamRelation relation, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
-        EventMap events = state.events();
+    public Result<Unit, BattleState.SetTeamRelationError> setTeamRelation(BattleParticipantTeam first, BattleParticipantTeam second, final BattleParticipantTeamRelation relation, final BattleTimeline.CursorContext cursor) {
+        final EventMap events = state.events();
         final boolean swap = reorderTeams(first, second);
         if (swap) {
             final BattleParticipantTeam tmp = first;
@@ -69,12 +69,12 @@ final class TeamHandler extends DeltaSnapshotParticipant<TeamHandler.Delta> {
             return BattleState.SET_TEAM_RELATION_ERROR_SAME_TEAM.cast();
         }
         final BattleParticipantTeamRelation currentRelation = relation(first, second);
-        final boolean event = events.get(PreSetTeamRelationEvent.EVENT_KEY).invoker().preSetBounds(first, second, currentRelation, relation, transaction, node);
+        final boolean event = events.get(PreSetTeamRelationEvent.EVENT_KEY).invoker().preSetTeamRelation(first, second, currentRelation, relation, cursor);
         if (!event) {
             return BattleState.SET_TEAM_RELATION_ERROR_EVENT.cast();
         }
-        setRelation(first, second, relation, transaction);
-        events.get(PostSetTeamRelationEvent.EVENT_KEY).invoker().postSetBounds(first, second, currentRelation, relation, transaction, node);
+        setRelation(first, second, relation, cursor.transaction());
+        events.get(PostSetTeamRelationEvent.EVENT_KEY).invoker().postSetBounds(first, second, currentRelation, relation, cursor);
 
         return Result.Success.UNIT.cast();
     }

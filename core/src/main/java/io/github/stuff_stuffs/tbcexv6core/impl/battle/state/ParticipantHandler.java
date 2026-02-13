@@ -19,7 +19,6 @@ import io.github.stuff_stuffs.tbcexv6util.api.event.SortedEventPhases;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedBox;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedSize;
-import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransaction;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.DeltaSnapshotParticipant;
 import it.unimi.dsi.fastutil.longs.Long2ReferenceAVLTreeMap;
@@ -63,11 +62,11 @@ final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandl
         return nextId++;
     }
 
-    public void add(final long id, final BattleParticipantState state, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+    public void add(final long id, final BattleParticipantState state, BattleTimeline.Cursor cursor) {
         //TODO NODE
         final BattleParticipantState old = participants.put(id, state);
         setCache = null;
-        delta(new Delta(id, old), transaction);
+        delta(new Delta(id, old), cursor.transaction());
     }
 
     public void remove(final long id, final BattleTransactionContext transaction) {
@@ -80,28 +79,30 @@ final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandl
         }
     }
 
-    public Result<BattleParticipantHandle, BattleState.AddParticipantError> addParticipant(final Consumer<BattleParticipantBuilder> builder, final BattleTransactionContext context, final BattleTimeline.Node node) {
+    public Result<BattleParticipantHandle, BattleState.AddParticipantError> addParticipant(final Consumer<BattleParticipantBuilder> builder, BattleTimeline.CursorContext cursor) {
         //TODO NODE
         final BattleParticipantBuilderImpl stateBuilder = new BattleParticipantBuilderImpl(eventPhases, listenerPhases);
         builder.accept(stateBuilder);
-        try (final BattleTransaction transaction = context.open()) {
+
+        final BattleParticipantState participantState;
+        final long id = nextId();
+        try (final BattleTimeline.Cursor inner = cursor.open()) {
             if (!stateBuilder.bounds().checkPosition(stateBuilder.pos(), state.environment())) {
-                transaction.abort();
+                inner.abort();
                 return BattleState.ADD_PARTICIPANT_ERROR_INITIALIZER.cast();
             }
 
-            final long id = nextId();
-            final BattleParticipantState participantState = stateBuilder.build(state, events.build(), id);
-            add(id, participantState, transaction, node);
-            if (!state.events().get(PreAddParticipantEvent.EVENT_KEY).invoker().preAddParticipantEvent(state, participantState.handle(), transaction, node)) {
-                transaction.abort();
+            participantState = stateBuilder.build(state, events.build(), id);
+            add(id, participantState, inner);
+            if (!state.events().get(PreAddParticipantEvent.EVENT_KEY).invoker().preAddParticipantEvent(state, participantState.handle(), inner)) {
+                inner.abort();
                 return BattleState.ADD_PARTICIPANT_ERROR_EVENT.cast();
             } else {
-                transaction.commit();
-                state.events().get(PostAddParticipantEvent.EVENT_KEY).invoker().postAddParticipantEvent(state, participantState.handle(), context, node);
-                return Result.success(new BattleParticipantHandle(state.handle(), id));
+                inner.commit();
             }
         }
+        state.events().get(PostAddParticipantEvent.EVENT_KEY).invoker().postAddParticipantEvent(state, participantState.handle(), cursor);
+        return Result.success(new BattleParticipantHandle(state.handle(), id));
     }
 
     public SequencedSet<BattleParticipantHandle> handles() {

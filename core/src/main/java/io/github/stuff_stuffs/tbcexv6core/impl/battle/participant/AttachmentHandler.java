@@ -1,10 +1,9 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.participant;
 
-import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantState;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.attachment.BattleParticipantAttachment;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.attachment.BattleParticipantAttachmentType;
-import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.DeltaSnapshotParticipant;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import org.jspecify.annotations.Nullable;
@@ -29,17 +28,22 @@ final class AttachmentHandler extends DeltaSnapshotParticipant<AttachmentHandler
         }
     }
 
-    public <T extends BattleParticipantAttachment> void set(final T value, final BattleParticipantAttachmentType<T> type, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+    public <T extends BattleParticipantAttachment> void set(final T value, final BattleParticipantAttachmentType<T> type, final BattleTimeline.CursorContext cursor) {
         //TODO NODE
         final BattleParticipantAttachment old = attachments.put(type, value);
-        delta(new Delta(type, old), transaction);
+        delta(new Delta(type, old), cursor.transaction());
+        if(old!=null) {
+            old.deinit(state, cursor);
+        }
+        value.init(state, cursor);
     }
 
-    public void remove(final BattleParticipantAttachmentType<?> type, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+    public void remove(final BattleParticipantAttachmentType<?> type, final BattleTimeline.CursorContext cursor) {
         //TODO NODE
         final BattleParticipantAttachment value = attachments.remove(type);
         if (value != null) {
-            delta(new AttachmentHandler.Delta(type, value), transaction);
+            delta(new AttachmentHandler.Delta(type, value), cursor.transaction());
+            value.deinit(state, cursor);
         }
     }
 

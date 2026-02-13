@@ -15,6 +15,7 @@ public final class BattleTimelineDataTypes {
     public static final BattleTimelineDataType<IntervalBattleTimelineData> INTERVAL_TYPE = new Impl<>(IntervalBattleTimelineData::codec);
     public static final BattleTimelineDataType<CausedBattleTimelineData> CAUSED_TYPE = new Impl<>(CausedBattleTimelineData::codec);
     public static final BattleTimelineDataType<CausedByBattleTimelineData> CAUSED_BY_TYPE = new Impl<>(CausedByBattleTimelineData::codec);
+    public static final BattleTimelineDataType<AnimationBattleTimelineData> ANIMATION_DATA = new Impl<>(AnimationBattleTimelineData::codec);
 
     private BattleTimelineDataTypes() {
     }

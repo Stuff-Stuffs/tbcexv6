@@ -7,13 +7,15 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(Block.class)
 public class MixinBlock implements BlockExt {
+    private @Unique int tbxecv6$id = -1;
+
     @Override
     public int tbcexv6$internalId() {
-        return 0;
+        return tbxecv6$id;
     }
 
     @Override
-    public void tbcexv6$internalId(int id) {
-
+    public void tbcexv6$internalId(final int id) {
+        tbxecv6$id = id;
     }
 }

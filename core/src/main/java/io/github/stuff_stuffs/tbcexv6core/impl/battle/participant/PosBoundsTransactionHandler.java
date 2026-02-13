@@ -39,22 +39,22 @@ final class PosBoundsTransactionHandler extends DeltaSnapshotParticipant<PosBoun
 
     @Override
     protected void delta(final Delta delta, final BattleTransactionContext transaction) {
-        ((ServerBattleEnvironment) state.battle().environment()).update(bounds.outer(pos), delta.bounds.outer(delta.pos), delta.pos, delta.bounds, state.handle().participantId());
         super.delta(delta, transaction);
+        ((ServerBattleEnvironment) state.battle().environment()).update(bounds.outer(pos), delta.bounds.outer(delta.pos), delta.pos, delta.bounds, state.handle().participantId());
     }
 
-    public Result<Unit, BattleParticipantState.SetPosError> setPos(final QuantizedPos pos, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+    public Result<Unit, BattleParticipantState.SetPosError> setPos(final QuantizedPos pos, final BattleTimeline.CursorContext cursor) {
         //TODO NODE
         final EventMap events = state.events();
         final BattleState battle = state.battle();
 
-        final boolean success = events.get(PreParticipantSetPosEvent.EVENT_KEY).invoker().preSetPos(state, pos, transaction, node);
+        final boolean success = events.get(PreParticipantSetPosEvent.EVENT_KEY).invoker().preSetPos(state, pos, cursor);
         if (!success) {
             return BattleParticipantState.SET_POS_ERROR_EVENT.cast();
         }
 
         final BattleParticipantBounds bounds = this.bounds;
-        if (!battle.environment().bounds().check(bounds, pos)) {
+        if (!battle.environment().bounds().isValid(bounds, pos)) {
             return BattleParticipantState.SET_POS_ERROR_OUTSIDE_BATTLE.cast();
         }
 
@@ -68,25 +68,25 @@ final class PosBoundsTransactionHandler extends DeltaSnapshotParticipant<PosBoun
 
         final QuantizedPos oldPos = this.pos;
         this.pos = pos;
-        delta(new Delta(oldPos, bounds), transaction);
-        events.get(PostParticipantSetPosEvent.EVENT_KEY).invoker().postSetPos(state, oldPos, transaction, node);
+        delta(new Delta(oldPos, bounds), cursor.transaction());
+        events.get(PostParticipantSetPosEvent.EVENT_KEY).invoker().postSetPos(state, oldPos, cursor);
 
         return Result.Success.UNIT.cast();
     }
 
-    public Result<Unit, BattleParticipantState.SetBoundsError> setBounds(final BattleParticipantBounds bounds, final BattleTransactionContext transaction, final BattleTimeline.Node node) {
+    public Result<Unit, BattleParticipantState.SetBoundsError> setBounds(final BattleParticipantBounds bounds, final BattleTimeline.CursorContext cursor) {
         //TODO NODE
         final EventMap events = state.events();
         final BattleState battle = state.battle();
 
-        final boolean success = events.get(PreParticipantSetBoundsEvent.EVENT_KEY).invoker().preSetBounds(state, bounds, transaction, node);
+        final boolean success = events.get(PreParticipantSetBoundsEvent.EVENT_KEY).invoker().preSetBounds(state, bounds, cursor);
         if (!success) {
             return BattleParticipantState.SET_BOUNDS_ERROR_EVENT.cast();
         }
 
         final QuantizedPos pos = this.pos;
 
-        if (!battle.environment().bounds().check(bounds, pos)) {
+        if (!battle.environment().bounds().isValid(bounds, pos)) {
             return BattleParticipantState.SET_BOUNDS_ERROR_OUTSIDE_BATTLE.cast();
         }
         final boolean collision = bounds.checkPosition(pos, battle.environment());
@@ -100,8 +100,8 @@ final class PosBoundsTransactionHandler extends DeltaSnapshotParticipant<PosBoun
 
         final BattleParticipantBounds oldBounds = this.bounds;
         this.bounds = bounds;
-        delta(new Delta(pos, oldBounds), transaction);
-        events.get(PostParticipantSetBoundsEvent.EVENT_KEY).invoker().postSetBounds(state, oldBounds, transaction, node);
+        delta(new Delta(pos, oldBounds), cursor.transaction());
+        events.get(PostParticipantSetBoundsEvent.EVENT_KEY).invoker().postSetBounds(state, oldBounds, cursor);
 
         return Result.Success.UNIT.cast();
     }
