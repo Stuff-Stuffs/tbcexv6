@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "tbcexv6core",
+  "id": "${modid}",
   "version": "${version}",
   "name": "tbcexv6core",
   "description": "",
@@ -18,10 +18,5 @@
     "tbcexv6core.mixins.json"
   ],
   "accessWidener": "tbcexv6.classtweaker",
-  "depends": {
-    "fabricloader": ">=${loader_version}",
-    "fabric": "*",
-    "minecraft": "${minecraft_version}",
-    "tbcexv6core": "${version}"
-  }
+  "depends": $deps
 }

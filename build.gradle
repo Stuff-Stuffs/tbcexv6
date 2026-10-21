@@ -1,11 +1,22 @@
 import net.fabricmc.loom.api.ModSettings
 
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.15-SNAPSHOT' apply false
+    id 'net.fabricmc.fabric-loom' version '1.18-SNAPSHOT' apply false
     id 'maven-publish'
 }
 
 def projDep(Project project, SequencedCollection<String> names) {
+    HashMap<String, String> map = project.getExtensions().findByName("ProjDeps")
+
+    if(map==null) {
+        map = new HashMap<>();
+        project.extensions.add("ProjDeps", map)
+    }
+
+    for (final String dep in names) {
+        map.put(dep, project.dependencies.project(path: ":$dep").properties.getOrDefault("mod_version", project.rootProject.mod_version))
+    }
+
     project.dependencies {
         names.stream().forEach { name ->
             {
@@ -83,10 +94,28 @@ allprojects {
         inputs.property "loader_version", rootProject.loader_version
         filteringCharset "UTF-8"
 
+        String deps = """
+        {
+            "fabricloader": ">=${loader_version}",
+            "fabric": "*",
+            "minecraft": "${minecraft_version}"
+        }
+        """
+
+        HashMap<String, String> map = project.getExtensions().findByName("ProjDeps")
+
+        if(map!=null) {
+            for (final def entry in map.entrySet()) {
+                deps = deps + ",\n\t\t\"" + entry.getKey() + "\" : \"" + entry.getValue() + "\""
+            }
+        }
+
         filesMatching("fabric.mod.json") {
             expand "version": rootProject.version,
                     "minecraft_version": rootProject.minecraft_version,
-                    "loader_version": rootProject.loader_version
+                    "loader_version": rootProject.loader_version,
+                    "modid": "tbcexv6" + project.name,
+                    "deps": deps
         }
     }
 
@@ -122,6 +151,9 @@ allprojects {
 
 dependencies {
     include project.dependencies.project(path: ":core")
+    implementation project.dependencies.project(path: ":core")
+    include project.dependencies.project(path: ":util")
+    implementation project.dependencies.project(path: ":util")
 }
 
 loom {
