@@ -7,6 +7,7 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.team.BattlePart
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public interface BattleParticipantBuilder {
     QuantizedPos pos();
@@ -30,6 +31,8 @@ public interface BattleParticipantBuilder {
     int health();
 
     void health(int health);
+
+    void globalId(UUID id);
 
     StatContainerBuilder stats();
 }

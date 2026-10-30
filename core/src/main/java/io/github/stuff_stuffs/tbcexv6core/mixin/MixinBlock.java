@@ -1,6 +1,6 @@
 package io.github.stuff_stuffs.tbcexv6core.mixin;
 
-import io.github.stuff_stuffs.tbcexv6core.internal.BlockExt;
+import io.github.stuff_stuffs.tbcexv6core.internal.duck.BlockExt;
 import net.minecraft.world.level.block.Block;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;

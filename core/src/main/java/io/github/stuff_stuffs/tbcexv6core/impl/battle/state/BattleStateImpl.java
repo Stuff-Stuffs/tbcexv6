@@ -27,23 +27,33 @@ import net.minecraft.world.level.block.Block;
 import java.util.Optional;
 import java.util.SequencedSet;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class BattleStateImpl implements BattleState {
     private final BattleHandle handle;
     private final EventMap events;
-    private final BattleEnvironment environment;
+    private boolean finished;
 
+    private final BattleEnvironment environment;
     private final ParticipantHandler participantHandler;
     private final AttachmentHandler attachmentHandler;
     private final TeamHandler teamHandler;
 
-    public BattleStateImpl(final BattleHandle handle, final EventMap events, final EventMap.Builder participantEventMap, final SetupData data) {
+    public BattleStateImpl(final BattleHandle handle, final EventMap events, final Supplier<EventMap> participantEventMap, final SetupData data) {
         this.handle = handle;
         this.events = events;
         environment = new ServerBattleEnvironment(this, data.chunkX(), data.chunkY(), data.chunkZ(), data.blockRegistry(), data.biomeRegistry());
         participantHandler = new ParticipantHandler(this, data.statEventPhases(), data.listenerPhases(), participantEventMap);
         attachmentHandler = new AttachmentHandler(this);
         teamHandler = new TeamHandler(this);
+    }
+
+    public boolean finished() {
+        return finished;
+    }
+
+    public void finish() {
+        this.finished = true;
     }
 
     @Override
@@ -99,6 +109,11 @@ public class BattleStateImpl implements BattleState {
     @Override
     public Result<BattleParticipantHandle, AddParticipantError> addParticipant(final Consumer<BattleParticipantBuilder> builder, final BattleTimeline.CursorContext cursor) {
         return participantHandler.addParticipant(builder, cursor);
+    }
+
+    @Override
+    public Result<Unit, RemoveParticipantError> removeParticipant(BattleParticipantHandle handle, RemoveParticipantReason reason, BattleTimeline.CursorContext cursor) {
+        return participantHandler.removeParticipant(handle, reason, cursor);
     }
 
     @Override

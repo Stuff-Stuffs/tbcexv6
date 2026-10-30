@@ -1,4 +1,4 @@
-package io.github.stuff_stuffs.tbcexv6core.internal;
+package io.github.stuff_stuffs.tbcexv6core.internal.duck;
 
 import io.github.stuff_stuffs.tbcexv6util.api.BattleShape;
 import net.minecraft.world.level.block.state.BlockBehaviour;

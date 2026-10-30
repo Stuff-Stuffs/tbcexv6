@@ -17,9 +17,11 @@ import io.github.stuff_stuffs.tbcexv6util.api.event.SortedEventPhases;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedPos;
 import io.github.stuff_stuffs.tbcexv6util.api.pos.QuantizedSize;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 public class BattleParticipantBuilderImpl implements BattleParticipantBuilder {
     private final Map<BattleParticipantAttachmentType<?>, Object> attachments;
@@ -28,6 +30,7 @@ public class BattleParticipantBuilderImpl implements BattleParticipantBuilder {
     private BattleParticipantBounds bounds;
     private BattleParticipantTeam team;
     private int health;
+    private @Nullable UUID globalId;
 
     public BattleParticipantBuilderImpl(final SortedEventPhases<Stat<?>> eventPhases, final SortedEventPhases<StatChangeListeners.Listener<?>> listenerPhases) {
         attachments = new Reference2ReferenceOpenHashMap<>();
@@ -92,6 +95,15 @@ public class BattleParticipantBuilderImpl implements BattleParticipantBuilder {
     @Override
     public void health(final int health) {
         this.health = health;
+    }
+
+    @Override
+    public void globalId(UUID id) {
+        this.globalId = id;
+    }
+
+    public @Nullable UUID globalId() {
+        return globalId;
     }
 
     @Override

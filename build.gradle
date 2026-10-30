@@ -5,6 +5,8 @@ plugins {
     id 'maven-publish'
 }
 
+def SUB_PROJECTS = ["core", "util"];
+
 def projDep(Project project, SequencedCollection<String> names) {
     HashMap<String, String> map = project.getExtensions().findByName("ProjDeps")
 
@@ -150,10 +152,12 @@ allprojects {
 }
 
 dependencies {
-    include project.dependencies.project(path: ":core")
-    implementation project.dependencies.project(path: ":core")
-    include project.dependencies.project(path: ":util")
-    implementation project.dependencies.project(path: ":util")
+    for (final def subProj in SUB_PROJECTS) {
+        include project.dependencies.project(path: ":${subProj}")
+        implementation project.dependencies.project(path: ":${subProj}")
+
+        clientImplementation findProject(":$subProj").sourceSets.client.output
+    }
 }
 
 loom {

@@ -35,6 +35,9 @@ final class BoundsHandler extends DeltaSnapshotParticipant<BoundsHandler.Delta> 
     public Result<Unit, BattleEnvironment.SetBoundsError> setBounds(final BattleBounds bounds, final BattleTimeline.CursorContext cursor) {
         //TODO NODE
         final BattleState state = env.state();
+        if(state.finished()) {
+            return BattleEnvironment.SET_BOUNDS_ERROR_EVENT.cast();
+        }
         if (!env.maxBounds().contains(bounds.box())) {
             return BattleEnvironment.SET_BOUNDS_ERROR_OVERSIZED.cast();
         }

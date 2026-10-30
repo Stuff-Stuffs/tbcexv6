@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.battle.ParticipantJoinTimelineData;
 import io.github.stuff_stuffs.tbcexv6util.api.TBCExV6Util;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.minecraft.core.Registry;
@@ -15,7 +16,7 @@ public final class BattleTimelineDataTypes {
     public static final BattleTimelineDataType<IntervalBattleTimelineData> INTERVAL_TYPE = new Impl<>(IntervalBattleTimelineData::codec);
     public static final BattleTimelineDataType<CausedBattleTimelineData> CAUSED_TYPE = new Impl<>(CausedBattleTimelineData::codec);
     public static final BattleTimelineDataType<CausedByBattleTimelineData> CAUSED_BY_TYPE = new Impl<>(CausedByBattleTimelineData::codec);
-    public static final BattleTimelineDataType<AnimationBattleTimelineData> ANIMATION_DATA = new Impl<>(AnimationBattleTimelineData::codec);
+    public static final BattleTimelineDataType<ParticipantJoinTimelineData> PARTICIPANT_JOIN = new Impl<>(ParticipantJoinTimelineData::codec);
 
     private BattleTimelineDataTypes() {
     }
@@ -34,6 +35,7 @@ public final class BattleTimelineDataTypes {
         Registry.register(registry, TBCExV6Util.id("interval"), INTERVAL_TYPE);
         Registry.register(registry, TBCExV6Util.id("caused"), CAUSED_TYPE);
         Registry.register(registry, TBCExV6Util.id("caused_by"), CAUSED_BY_TYPE);
+        Registry.register(registry, TBCExV6Util.id("persistent_participant_join"), PARTICIPANT_JOIN);
     }
 
     public static Codec<Typed<?>> typedCodec(final BattleTimelineDataType.CodecContext context) {

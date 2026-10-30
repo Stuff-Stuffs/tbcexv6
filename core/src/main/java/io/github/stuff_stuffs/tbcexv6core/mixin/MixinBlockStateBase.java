@@ -1,6 +1,6 @@
 package io.github.stuff_stuffs.tbcexv6core.mixin;
 
-import io.github.stuff_stuffs.tbcexv6core.internal.BlockStateExt;
+import io.github.stuff_stuffs.tbcexv6core.internal.duck.BlockStateExt;
 import io.github.stuff_stuffs.tbcexv6util.api.BattleShape;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.jetbrains.annotations.NotNull;

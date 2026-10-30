@@ -58,6 +58,9 @@ final class TeamHandler extends DeltaSnapshotParticipant<TeamHandler.Delta> {
     }
 
     public Result<Unit, BattleState.SetTeamRelationError> setTeamRelation(BattleParticipantTeam first, BattleParticipantTeam second, final BattleParticipantTeamRelation relation, final BattleTimeline.CursorContext cursor) {
+        if(this.state.finished()) {
+            return BattleState.SET_TEAM_RELATION_ERROR_EVENT.cast();
+        }
         final EventMap events = state.events();
         final boolean swap = reorderTeams(first, second);
         if (swap) {

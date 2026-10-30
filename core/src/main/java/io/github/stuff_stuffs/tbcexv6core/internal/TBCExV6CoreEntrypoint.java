@@ -2,6 +2,7 @@ package io.github.stuff_stuffs.tbcexv6core.internal;
 
 import io.github.stuff_stuffs.tbcexv6core.api.EventMapSetupEvent;
 import io.github.stuff_stuffs.tbcexv6core.api.EventSourceType;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.action.BattleActionType;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.animation.AnimationDataType;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.animation.AnimationDataTypes;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.attachment.BattleParticipantAttachmentType;
@@ -14,11 +15,16 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.state.attachment.BattleAtta
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.*;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimelineDataType;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimelineDataTypes;
+import io.github.stuff_stuffs.tbcexv6core.internal.duck.BlockExt;
+import io.github.stuff_stuffs.tbcexv6core.internal.duck.ServerExt;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.block.Block;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -29,6 +35,7 @@ public class TBCExV6CoreEntrypoint implements ModInitializer {
     public static final Registry<Stat<?>> BATTLE_STAT_REGISTRY = FabricRegistryBuilder.create(Stat.REGISTRY_KEY).buildAndRegister();
     public static final Registry<BattleAttachmentType<?>> BATTLE_ATTACHMENT_TYPE_REGISTRY = FabricRegistryBuilder.create(BattleAttachmentType.REGISTRY_KEY).buildAndRegister();
     public static final Registry<AnimationDataType<?>> ANIMATION_DATA_TYPE_REGISTRY = FabricRegistryBuilder.create(AnimationDataType.REGISTRY_KEY).buildAndRegister();
+    public static final Registry<BattleActionType<?>> BATTLE_ACTION_TYPES = FabricRegistryBuilder.create(BattleActionType.REGISTRY_KEY).buildAndRegister();
     private static final AtomicInteger NEXT_BLOCK_ID = new AtomicInteger();
 
     @Override
@@ -69,5 +76,9 @@ public class TBCExV6CoreEntrypoint implements ModInitializer {
             ((BlockExt) block).tbcexv6$internalId(NEXT_BLOCK_ID.incrementAndGet());
         }
         RegistryEntryAddedCallback.event(BuiltInRegistries.BLOCK).register((rawId, id, object) -> ((BlockExt) object).tbcexv6$internalId(NEXT_BLOCK_ID.incrementAndGet()));
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> ((ServerExt)server).tbcex$battles().tick());
+        ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> ((ServerExt)server).tbcex$battles().save());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> ((ServerExt)server).tbcex$battles().close());
     }
 }

@@ -2,6 +2,7 @@ package io.github.stuff_stuffs.tbcexv6core.api.battle.timeline;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransaction;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 
 public record IntervalBattleTimelineData(Type type, BattleTimeline.Handle other) {
@@ -19,7 +20,7 @@ public record IntervalBattleTimelineData(Type type, BattleTimeline.Handle other)
         ).apply(instance, IntervalBattleTimelineData::new));
     }
 
-    public static boolean set(final BattleTimeline.Handle start, final BattleTimeline.Handle end, final BattleTimeline timeline, final BattleTransactionContext context) {
+    public static boolean set(final BattleTimeline.Handle start, final BattleTimeline.Handle end, final BattleTimeline timeline, final BattleTransaction context) {
         final BattleTimeline.Node startNode = timeline.get(start);
         final BattleTimeline.Node endNode = timeline.get(end);
 

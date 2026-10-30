@@ -2,7 +2,7 @@ package io.github.stuff_stuffs.tbcexv6core.impl.battle.state.env;
 
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.BattleBlockBehaviour;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.env.BattleBlockBehaviourRegistry;
-import io.github.stuff_stuffs.tbcexv6core.internal.BlockExt;
+import io.github.stuff_stuffs.tbcexv6core.internal.duck.BlockExt;
 import net.minecraft.world.level.block.Block;
 import org.jspecify.annotations.Nullable;
 

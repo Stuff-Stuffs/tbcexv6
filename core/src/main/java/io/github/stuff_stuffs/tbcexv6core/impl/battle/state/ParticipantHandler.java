@@ -1,6 +1,9 @@
 package io.github.stuff_stuffs.tbcexv6core.impl.battle.state;
 
+import com.mojang.datafixers.util.Unit;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.BattleHandle;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.PostRemoveParticipantEvent;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.PreRemoveParticipantEvent;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimeline;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBounds;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantBuilder;
@@ -11,6 +14,8 @@ import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.stat.StatChange
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.BattleState;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.PostAddParticipantEvent;
 import io.github.stuff_stuffs.tbcexv6core.api.battle.state.event.PreAddParticipantEvent;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.BattleTimelineDataTypes;
+import io.github.stuff_stuffs.tbcexv6core.api.battle.timeline.battle.ParticipantJoinTimelineData;
 import io.github.stuff_stuffs.tbcexv6core.impl.battle.participant.BattleParticipantBuilderImpl;
 import io.github.stuff_stuffs.tbcexv6util.api.Result;
 import io.github.stuff_stuffs.tbcexv6util.api.TBCExV6Util;
@@ -26,21 +31,20 @@ import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.SequencedSet;
+import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandler.Delta> {
     private final BattleStateImpl state;
     private final SortedEventPhases<Stat<?>> eventPhases;
     private final SortedEventPhases<StatChangeListeners.Listener<?>> listenerPhases;
-    private final EventMap.Builder events;
+    private final Supplier<EventMap> events;
     private final Long2ReferenceMap<BattleParticipantState> participants;
     private @Nullable SequencedSet<BattleParticipantHandle> setCache;
     private long nextId = 0;
 
-    public ParticipantHandler(final BattleStateImpl state, final SortedEventPhases<Stat<?>> eventPhases, final SortedEventPhases<StatChangeListeners.Listener<?>> listenerPhases, final EventMap.Builder events) {
+    public ParticipantHandler(final BattleStateImpl state, final SortedEventPhases<Stat<?>> eventPhases, final SortedEventPhases<StatChangeListeners.Listener<?>> listenerPhases, final Supplier<EventMap> events) {
         this.state = state;
         this.eventPhases = eventPhases;
         this.listenerPhases = listenerPhases;
@@ -62,14 +66,14 @@ final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandl
         return nextId++;
     }
 
-    public void add(final long id, final BattleParticipantState state, BattleTimeline.Cursor cursor) {
+    private void add(final long id, final BattleParticipantState state, BattleTimeline.Cursor cursor) {
         //TODO NODE
         final BattleParticipantState old = participants.put(id, state);
         setCache = null;
         delta(new Delta(id, old), cursor.transaction());
     }
 
-    public void remove(final long id, final BattleTransactionContext transaction) {
+    private void remove(final long id, final BattleTransactionContext transaction) {
         //TODO node
         final BattleParticipantState old = participants.remove(id);
         //noinspection ConstantValue
@@ -80,19 +84,24 @@ final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandl
     }
 
     public Result<BattleParticipantHandle, BattleState.AddParticipantError> addParticipant(final Consumer<BattleParticipantBuilder> builder, BattleTimeline.CursorContext cursor) {
-        //TODO NODE
+        if(state.finished()) {
+            return BattleState.ADD_PARTICIPANT_ERROR_EVENT.cast();
+        }
+
         final BattleParticipantBuilderImpl stateBuilder = new BattleParticipantBuilderImpl(eventPhases, listenerPhases);
         builder.accept(stateBuilder);
 
         final BattleParticipantState participantState;
         final long id = nextId();
+        BattleParticipantHandle participantHandle = new BattleParticipantHandle(state.handle(), id);
         try (final BattleTimeline.Cursor inner = cursor.open()) {
             if (!stateBuilder.bounds().checkPosition(stateBuilder.pos(), state.environment())) {
                 inner.abort();
                 return BattleState.ADD_PARTICIPANT_ERROR_INITIALIZER.cast();
             }
 
-            participantState = stateBuilder.build(state, events.build(), id);
+            inner.putData(new ParticipantJoinTimelineData(participantHandle, Optional.ofNullable(stateBuilder.globalId())), BattleTimelineDataTypes.PARTICIPANT_JOIN);
+            participantState = stateBuilder.build(state, events.get(), id);
             add(id, participantState, inner);
             if (!state.events().get(PreAddParticipantEvent.EVENT_KEY).invoker().preAddParticipantEvent(state, participantState.handle(), inner)) {
                 inner.abort();
@@ -102,7 +111,33 @@ final class ParticipantHandler extends DeltaSnapshotParticipant<ParticipantHandl
             }
         }
         state.events().get(PostAddParticipantEvent.EVENT_KEY).invoker().postAddParticipantEvent(state, participantState.handle(), cursor);
-        return Result.success(new BattleParticipantHandle(state.handle(), id));
+        return Result.success(participantHandle);
+    }
+
+    public Result<Unit, BattleState.RemoveParticipantError> removeParticipant(BattleParticipantHandle handle, BattleState.RemoveParticipantReason reason, BattleTimeline.CursorContext cursor) {
+        if(state.finished()) {
+            return BattleState.REMOVE_PARTICIPANT_ERROR_EVENT.cast();
+        }
+
+        if (!participants.containsKey(handle.battleHandle().id())) {
+            return BattleState.REMOVE_PARTICIPANT_ALREADY_REMOVED_EVENT.cast();
+        }
+
+        //TODO NODE
+        try(BattleTimeline.Cursor inner = cursor.open()) {
+            if (state.events().get(PreRemoveParticipantEvent.EVENT_KEY).invoker().preRemoveParticipant(state, handle, reason, inner)) {
+                remove(handle.participantId(), inner.transaction());
+                if (!participants.containsKey(handle.battleHandle().id())) {
+                    return BattleState.REMOVE_PARTICIPANT_ALREADY_REMOVED_EVENT.cast();
+                }
+                state.events().get(PostRemoveParticipantEvent.EVENT_KEY).invoker().postRemoveParticipant(state, handle, reason, inner);
+                inner.transaction().abort();
+                return Result.Success.UNIT.cast();
+            } else {
+                inner.transaction().commit();
+                return BattleState.REMOVE_PARTICIPANT_ERROR_EVENT.cast();
+            }
+        }
     }
 
     public SequencedSet<BattleParticipantHandle> handles() {

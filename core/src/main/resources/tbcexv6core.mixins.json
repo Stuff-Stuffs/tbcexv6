@@ -6,7 +6,8 @@
   "mixins": [
     "AccessorBlockStateBaseCache",
     "MixinBlock",
-    "MixinBlockStateBase"
+    "MixinBlockStateBase",
+    "MixinMinecraftServer"
   ],
   "injectors": {
     "defaultRequire": 1

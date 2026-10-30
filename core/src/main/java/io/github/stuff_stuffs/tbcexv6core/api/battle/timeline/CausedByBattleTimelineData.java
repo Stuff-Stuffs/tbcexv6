@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.stuff_stuffs.tbcexv6util.api.CodecUtil;
 import io.github.stuff_stuffs.tbcexv6util.api.TBCExV6Util;
+import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransaction;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 
 import java.util.Set;
@@ -30,12 +31,12 @@ public record CausedByBattleTimelineData(Set<BattleTimeline.Handle> causes) {
         return data.causes;
     }
 
-    public static void addCause(final BattleTimeline.Handle cause, final BattleTimeline.Handle effect, final BattleTimeline timeline, final BattleTransactionContext context) {
+    public static void addCause(final BattleTimeline.Handle cause, final BattleTimeline.Handle effect, final BattleTimeline timeline, final BattleTransaction context) {
         CausedBattleTimelineData.addEffectNoSync(cause, effect, timeline, context);
         addCauseNoSync(effect, cause, timeline, context);
     }
 
-    static void addCauseNoSync(final BattleTimeline.Handle effect, final BattleTimeline.Handle cause, final BattleTimeline timeline, final BattleTransactionContext context) {
+    static void addCauseNoSync(final BattleTimeline.Handle effect, final BattleTimeline.Handle cause, final BattleTimeline timeline, final BattleTransaction context) {
         final BattleTimeline.Node node = timeline.get(effect);
         if (node == null) {
             throw new IllegalArgumentException();

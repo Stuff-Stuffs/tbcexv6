@@ -12,6 +12,9 @@
   "entrypoints": {
     "main": [
       "io.github.stuff_stuffs.tbcexv6core.internal.TBCExV6CoreEntrypoint"
+    ],
+    "client": [
+      "io.github.stuff_stuffs.tbcexv6core.client.internal.TBCExV6CoreClientEntrypoint"
     ]
   },
   "mixins": [

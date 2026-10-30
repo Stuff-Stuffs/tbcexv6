@@ -4,22 +4,21 @@ import com.mojang.serialization.Codec;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransaction;
 import io.github.stuff_stuffs.tbcexv6util.api.transaction.BattleTransactionContext;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.UnknownNullability;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Iterator;
+import java.util.Set;
 
 @ApiStatus.NonExtendable
 public interface BattleTimeline {
-    double start();
-
-    double end();
-
     @Nullable
     Node get(Handle handle);
 
-    Node add(double time, BattleTransactionContext transaction);
+    Node add(BattleTransaction transaction, Node parent);
 
-    Iterator<Node> between(double start, double end);
+    Iterable<Node> all();
+
+    Iterable<Node> after(@Nullable Handle handle);
 
     Codec<Handle> handleCodec();
 
@@ -27,15 +26,15 @@ public interface BattleTimeline {
     interface Node {
         Handle handle();
 
-        double time();
-
         BattleTimeline parent();
+
+        Set<BattleTimelineDataType<?>> dataTypes();
 
         <T> @Nullable T getData(BattleTimelineDataType<T> type);
 
-        <T> void putData(T data, BattleTimelineDataType<T> type, BattleTransactionContext transaction);
+        <T> void putData(T data, BattleTimelineDataType<T> type, BattleTransaction transaction);
 
-        void removeData(BattleTimelineDataType<?> type, BattleTransactionContext transaction);
+        void removeData(BattleTimelineDataType<?> type, BattleTransaction transaction);
     }
 
     sealed interface CursorContext {
@@ -51,15 +50,7 @@ public interface BattleTimeline {
 
         Cursor open();
 
-        Cursor open(double offset);
-
-        Cursor openAbsolute(double time);
-
         Cursor open(boolean linked);
-
-        Cursor open(double offset, boolean linked);
-
-        Cursor openAbsolute(double time, boolean linked);
     }
 
     record Cursor(Node node, BattleTransaction transaction) implements AutoCloseable, CursorContext {
@@ -92,34 +83,14 @@ public interface BattleTimeline {
 
         @Override
         public Cursor open() {
-            return open(0, true);
-        }
-
-        @Override
-        public Cursor open(final double offset) {
-            return openAbsolute(node.time() + offset, true);
-        }
-
-        @Override
-        public Cursor openAbsolute(final double time) {
-            return openAbsolute(time, true);
+            return open(true);
         }
 
         @Override
         public Cursor open(final boolean linked) {
-            return open(0, linked);
-        }
-
-        @Override
-        public Cursor open(final double offset, final boolean linked) {
-            return openAbsolute(node.time() + offset, linked);
-        }
-
-        @Override
-        public Cursor openAbsolute(final double time, final boolean linked) {
             final BattleTransaction childTransaction = transaction.open();
             final BattleTimeline timeline = node.parent();
-            final Node childNode = timeline.add(time, childTransaction);
+            final Node childNode = timeline.add(childTransaction, node);
             if (linked) {
                 CausedBattleTimelineData.addEffect(node.handle(), childNode.handle(), timeline, childTransaction);
             }

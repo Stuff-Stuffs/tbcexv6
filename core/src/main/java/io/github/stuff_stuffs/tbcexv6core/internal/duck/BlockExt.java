@@ -1,4 +1,4 @@
-package io.github.stuff_stuffs.tbcexv6core.internal;
+package io.github.stuff_stuffs.tbcexv6core.internal.duck;
 
 public interface BlockExt {
     int tbcexv6$internalId();

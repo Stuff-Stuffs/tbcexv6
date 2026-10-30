@@ -28,6 +28,9 @@ final class AttachmentHandler extends DeltaSnapshotParticipant<AttachmentHandler
     }
 
     public <T extends BattleAttachment> void set(final T value, final BattleAttachmentType<T> type, final BattleTimeline.CursorContext cursor) {
+        if(state.finished()) {
+            return;
+        }
         //TODO NODE
         final BattleAttachment old = attachments.put(type, value);
         delta(new Delta(type, old), cursor.transaction());
@@ -38,6 +41,9 @@ final class AttachmentHandler extends DeltaSnapshotParticipant<AttachmentHandler
     }
 
     public void remove(final BattleAttachmentType<?> type, final BattleTimeline.CursorContext cursor) {
+        if(state.finished()) {
+            return;
+        }
         //TODO NODE
         final BattleAttachment value = attachments.remove(type);
         if (value != null) {

@@ -132,6 +132,9 @@ public class ServerBattleEnvironment extends DeltaSnapshotParticipant<ServerBatt
 
     @Override
     public Result<Unit, SetBlockStateError> setBlockState(final int x, final int y, final int z, final BlockState state, final BattleTimeline.CursorContext cursor) {
+        if(state().finished()) {
+            return SET_BLOCK_STATE_ERROR_EVENT.cast();
+        }
         //TODO node
         final int xc = x / 16;
         final int yc = y / 16;
@@ -204,6 +207,9 @@ public class ServerBattleEnvironment extends DeltaSnapshotParticipant<ServerBatt
 
     @Override
     public Result<Unit, SetBiomeError> setBiome(final int x, final int y, final int z, final Holder<Biome> biome, final BattleTimeline.CursorContext cursor) {
+        if(state().finished()) {
+            return SET_BIOME_ERROR_EVENT.cast();
+        }
         //TODO node
         final int xc = x / 16;
         final int yc = y / 16;

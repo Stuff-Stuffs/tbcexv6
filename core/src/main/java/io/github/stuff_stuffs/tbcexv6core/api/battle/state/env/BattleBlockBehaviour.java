@@ -1,6 +1,6 @@
 package io.github.stuff_stuffs.tbcexv6core.api.battle.state.env;
 
-import io.github.stuff_stuffs.tbcexv6core.internal.BlockStateExt;
+import io.github.stuff_stuffs.tbcexv6core.internal.duck.BlockStateExt;
 import io.github.stuff_stuffs.tbcexv6util.api.BattleShape;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;

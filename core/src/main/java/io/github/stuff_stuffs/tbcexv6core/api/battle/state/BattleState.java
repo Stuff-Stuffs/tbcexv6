@@ -26,6 +26,8 @@ import java.util.function.Consumer;
 public interface BattleState extends BattleEventSource {
     BattleHandle handle();
 
+    boolean finished();
+
     BattleEnvironment environment();
 
     SequencedSet<BattleParticipantHandle> participants();
@@ -50,6 +52,8 @@ public interface BattleState extends BattleEventSource {
 
     Result<BattleParticipantHandle, AddParticipantError> addParticipant(Consumer<BattleParticipantBuilder> builder, BattleTimeline.CursorContext cursor);
 
+    Result<Unit, RemoveParticipantError> removeParticipant(BattleParticipantHandle handle, RemoveParticipantReason reason, BattleTimeline.CursorContext cursor);
+
     Result.Failure<?, BattleState.SetTeamRelationError> SET_TEAM_RELATION_ERROR_SAME_TEAM = Result.failure(SetTeamRelationError.SAME_TEAM);
     Result.Failure<?, BattleState.SetTeamRelationError> SET_TEAM_RELATION_ERROR_EVENT = Result.failure(SetTeamRelationError.EVENT);
 
@@ -65,5 +69,17 @@ public interface BattleState extends BattleEventSource {
     enum AddParticipantError {
         INITIALIZER,
         EVENT
+    }
+
+    enum RemoveParticipantReason {
+        DEAD,
+        LEFT
+    }
+
+    Result.Failure<?, BattleState.RemoveParticipantError> REMOVE_PARTICIPANT_ERROR_EVENT = Result.failure(RemoveParticipantError.EVENT);
+    Result.Failure<?, BattleState.RemoveParticipantError> REMOVE_PARTICIPANT_ALREADY_REMOVED_EVENT = Result.failure(RemoveParticipantError.ALREADY_REMOVED);
+    enum RemoveParticipantError {
+        EVENT,
+        ALREADY_REMOVED
     }
 }
