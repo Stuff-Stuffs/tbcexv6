@@ -1,18 +1,17 @@
 package io.github.stuff_stuffs.tbcexv6core.client.api;
 
 import java.util.Set;
-import java.util.UUID;
 
 public sealed interface RenderNode {
-    <T> T get(RenderProperty<T> property, double time);
+    <T> void set(RenderProperty<T> property, double start, double end, Source<T> source, double easeInFraction, Easing easingIn, double easeOutFraction, Easing easingOut);
 
-    <T> void set(RenderProperty<T> property, T value, double time, Easing easing);
+    Set<ChildKey> children();
 
-    Set<ChildKey> children(double time);
+    default boolean hasChild(ChildKey key) {
+        return children().contains(key);
+    }
 
-    boolean hasChild(ChildKey key, double time);
-
-    Child child(ChildKey key, double time);
+    Child child(ChildKey key);
 
     void addChild(ChildKey key, double time);
 
@@ -29,5 +28,9 @@ public sealed interface RenderNode {
     }
 
     record ChildKey(String id) {
+    }
+
+    interface Source<T> {
+        T get(double time);
     }
 }

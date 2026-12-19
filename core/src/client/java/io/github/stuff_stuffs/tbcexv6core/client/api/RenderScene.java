@@ -1,10 +1,10 @@
 package io.github.stuff_stuffs.tbcexv6core.client.api;
 
 import io.github.stuff_stuffs.tbcexv6core.api.battle.participant.BattleParticipantHandle;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
-import java.util.UUID;
 
 public interface RenderScene {
     Set<Key> rootNodes(double time);
@@ -21,5 +21,5 @@ public interface RenderScene {
 
     record Participant(BattleParticipantHandle handle) implements Key {}
 
-    record Generic(String val) implements Key {}
+    record Generic(Identifier val) implements Key {}
 }

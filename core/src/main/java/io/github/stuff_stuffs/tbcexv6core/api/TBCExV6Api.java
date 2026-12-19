@@ -28,8 +28,6 @@ public final class TBCExV6Api {
         void onJoin(UUID id, BattleParticipantHandle handle);
     }
 
-    public static Battle
-
     private TBCExV6Api() {
     }
 }
